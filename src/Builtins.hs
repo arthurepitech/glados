@@ -12,10 +12,12 @@ primitives =
   , ("mod", PrimFunc numericMod)
   , ("eq?", PrimFunc eq)
   , ("<", PrimFunc lessThan)
-  , (">", PrimFunc greaterThan)
-  , ("<=", PrimFunc lessOrEqual)
-  , (">=", PrimFunc greaterOrEqual)
-  , ("not", PrimFunc notFunc)
+  , ("cons", PrimFunc cons)
+  , ("car", PrimFunc car)
+  , ("cdr", PrimFunc cdr)
+  , ("null?", PrimFunc isNull)
+  , ("append", PrimFunc append)
+  , ("length", PrimFunc length')
   ]
 
 numericAdd :: [Value] -> Eval Value
@@ -49,18 +51,27 @@ lessThan :: [Value] -> Eval Value
 lessThan [IntVal x, IntVal y] = return $ BoolVal (x < y)
 lessThan _ = throwError "Invalid arguments to <"
 
-greaterThan :: [Value] -> Eval Value
-greaterThan [IntVal x, IntVal y] = return $ BoolVal (x > y)
-greaterThan _ = throwError "Invalid arguments to >"
+cons :: [Value] -> Eval Value
+cons [x, ListVal xs] = return $ ListVal (x:xs)
+cons _ = throwError "Invalid arguments to cons"
 
-lessOrEqual :: [Value] -> Eval Value
-lessOrEqual [IntVal x, IntVal y] = return $ BoolVal (x <= y)
-lessOrEqual _ = throwError "Invalid arguments to <="
+car :: [Value] -> Eval Value
+car [ListVal (x:_)] = return x
+car _ = throwError "Invalid arguments to car"
 
-greaterOrEqual :: [Value] -> Eval Value
-greaterOrEqual [IntVal x, IntVal y] = return $ BoolVal (x >= y)
-greaterOrEqual _ = throwError "Invalid arguments to >="
+cdr :: [Value] -> Eval Value
+cdr [ListVal (_:xs)] = return $ ListVal xs
+cdr _ = throwError "Invalid arguments to cdr"
 
-notFunc :: [Value] -> Eval Value
-notFunc [BoolVal x] = return $ BoolVal (not x)
-notFunc _ = throwError "Invalid arguments to not"
+isNull :: [Value] -> Eval Value
+isNull [ListVal []] = return $ BoolVal True
+isNull [ListVal _] = return $ BoolVal False
+isNull _ = throwError "Invalid arguments to null?"
+
+append :: [Value] -> Eval Value
+append [ListVal xs, ListVal ys] = return $ ListVal (xs ++ ys)
+append _ = throwError "Invalid arguments to append"
+
+length' :: [Value] -> Eval Value
+length' [ListVal xs] = return $ IntVal (fromIntegral $ length xs)
+length' _ = throwError "Invalid arguments to length"
