@@ -1,7 +1,7 @@
 module Builtins (primitives) where
 
-import Types
-import Control.Monad.Except
+import           Control.Monad.Except
+import           Types
 
 primitives :: [(String, Value)]
 primitives =
@@ -30,8 +30,8 @@ primitives =
 
 -- Numeric operations
 numericAdd :: [Value] -> Eval Value
-numericAdd [] = throwError $ InvalidArguments "Wrong number of arguments"
-numericAdd [_] = throwError $ InvalidArguments "Wrong number of arguments"
+numericAdd []   = throwError $ InvalidArguments "Wrong number of arguments"
+numericAdd [_]  = throwError $ InvalidArguments "Wrong number of arguments"
 numericAdd vals = foldNumericOp (+) 0 vals
 
 numericSub :: [Value] -> Eval Value
@@ -40,14 +40,13 @@ numericSub [IntVal x] = return $ IntVal (-x)
 numericSub (IntVal x : xs) = foldNumericOp (-) x xs
 numericSub _ = throwError $ InvalidArguments "Invalid arguments to -"
 
-numericMul :: [Value] -> Eval Value
-numericMul vals = foldNumericOp (*) 1 vals
+numericMul = foldNumericOp (*) 1
 
 numericDiv :: [Value] -> Eval Value
 numericDiv [] = throwError $ InvalidArguments "Invalid arguments to div"
 numericDiv [IntVal x] = throwError $ InvalidArguments "Wrong number of arguments"
-numericDiv (IntVal x : IntVal y : rest) = 
-    if y == 0 
+numericDiv (IntVal x : IntVal y : rest) =
+    if y == 0
         then throwError DivisionByZero
         else foldNumericOp div x (IntVal y : rest)
 numericDiv _ = throwError $ InvalidArguments "Invalid arguments to div"
@@ -64,7 +63,7 @@ foldNumericOp _ _ (v : _) = throwError $ TypeMismatch "Integer" (getType v)
 -- Comparison operations
 eq :: [Value] -> Eval Value
 eq [x, y] = return $ BoolVal (x == y)
-eq _ = throwError $ InvalidArguments "Invalid arguments to eq?"
+eq _      = throwError $ InvalidArguments "Invalid arguments to eq?"
 
 lessThan :: [Value] -> Eval Value
 lessThan [IntVal x, IntVal y] = return $ BoolVal (x < y)
@@ -84,7 +83,7 @@ greaterOrEqual _ = throwError $ InvalidArguments "Invalid arguments to >="
 
 notFunc :: [Value] -> Eval Value
 notFunc [BoolVal x] = return $ BoolVal (not x)
-notFunc _ = throwError $ InvalidArguments "Invalid arguments to not"
+notFunc _           = throwError $ InvalidArguments "Invalid arguments to not"
 
 -- Bonus primitives
 

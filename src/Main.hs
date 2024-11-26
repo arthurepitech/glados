@@ -1,28 +1,28 @@
 module Main where
 
-import Parser (parseProgram, sexprToExpr)
-import Evaluator (evalProgram)
-import Types
-import Builtins (primitives)
-import Environment (emptyEnv)
-import System.Environment (getArgs)
-import System.IO
-import Control.Monad.Except
-import Control.Monad.Reader
-import System.Exit (exitWith, ExitCode(..))
+import           Builtins             (primitives)
+import           Control.Monad.Except
+import           Control.Monad.Reader
+import           Environment          (emptyEnv)
+import           Evaluator            (evalProgram)
+import           Parser               (parseProgram, sexprToExpr)
+import           System.Environment   (getArgs)
+import           System.Exit          (ExitCode (..), exitWith)
+import           System.IO
+import           Types
 
 handleError :: TypeError -> String
-handleError (TypeMismatch expected got) = 
+handleError (TypeMismatch expected got) =
     "Type error: expected " ++ expected ++ " but got " ++ got
-handleError (UnboundVariable var) = 
+handleError (UnboundVariable var) =
     "Unbound variable: " ++ var
-handleError (InvalidArguments msg) = 
+handleError (InvalidArguments msg) =
     "Invalid arguments: " ++ msg
-handleError DivisionByZero = 
+handleError DivisionByZero =
     "Error: division by zero"
-handleError EmptyList = 
+handleError EmptyList =
     "Error: operation on empty list"
-handleError (NotAFunction t) = 
+handleError (NotAFunction t) =
     "Error: expected function but got " ++ t
 
 main :: IO ()

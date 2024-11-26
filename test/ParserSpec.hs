@@ -1,8 +1,8 @@
 module ParserSpec (spec) where
 
-import Test.Hspec
-import Parser
-import Types
+import           Parser
+import           Test.Hspec
+import           Types
 
 spec :: Spec
 spec = do
@@ -26,23 +26,23 @@ spec = do
       parseExpr "define" `shouldBe` Right (SSymbol "define")
 
     it "parses lists" $ do
-      parseExpr "(+ 1 2)" `shouldBe` 
+      parseExpr "(+ 1 2)" `shouldBe`
         Right (SList [SSymbol "+", SInt 1, SInt 2])
       parseExpr "(+ -1 2)" `shouldBe`
         Right (SList [SSymbol "+", SInt (-1), SInt 2])
-      
+
     it "parses quoted expressions" $ do
-      parseExpr "'42" `shouldBe` 
+      parseExpr "'42" `shouldBe`
         Right (SList [SSymbol "quote", SInt 42])
       parseExpr "'(1 2 3)" `shouldBe`
-        Right (SList [SSymbol "quote", 
+        Right (SList [SSymbol "quote",
               SList [SInt 1, SInt 2, SInt 3]])
 
     it "parses quoted expressions" $ do
       parseExpr "'(1 2 3)" `shouldBe`
-        Right (SList [SSymbol "quote", 
+        Right (SList [SSymbol "quote",
               SList [SInt 1, SInt 2, SInt 3]])
-      
+
       parseExpr "'(1 \"hello\" #t 42)" `shouldBe`
         Right (SList [SSymbol "quote",
               SList [SInt 1, SString "hello", SBool True, SInt 42]])
@@ -51,17 +51,17 @@ spec = do
         Right (SList [SSymbol "quote", SList []])
 
     it "parses list operations" $ do
-      parseExpr "(cons 1 '())" `shouldBe` 
-        Right (SList [SSymbol "cons", SInt 1, 
+      parseExpr "(cons 1 '())" `shouldBe`
+        Right (SList [SSymbol "cons", SInt 1,
               SList [SSymbol "quote", SList []]])
-              
+
       parseExpr "(car '(1 2 3))" `shouldBe`
-        Right (SList [SSymbol "car", 
-              SList [SSymbol "quote", 
+        Right (SList [SSymbol "car",
+              SList [SSymbol "quote",
                     SList [SInt 1, SInt 2, SInt 3]]])
-                    
+
       parseExpr "(null? '())" `shouldBe`
-        Right (SList [SSymbol "null?", 
+        Right (SList [SSymbol "null?",
               SList [SSymbol "quote", SList []]])
 
       parseExpr "(append '(1 2) '(3 4))" `shouldBe`
@@ -71,7 +71,7 @@ spec = do
 
       parseExpr "(length '(1 2 3))" `shouldBe`
         Right (SList [SSymbol "length",
-              SList [SSymbol "quote", 
+              SList [SSymbol "quote",
                     SList [SInt 1, SInt 2, SInt 3]]])
 
   describe "Parser.parseProgram" $ do
