@@ -1,10 +1,10 @@
 module Parser (parseExpr, parseProgram, sexprToExpr) where
 
-import Text.Parsec
-import Text.Parsec.String (Parser)
-import qualified Text.Parsec.Token as Tok
-import Text.Parsec.Language (emptyDef)
-import Types
+import           Text.Parsec
+import           Text.Parsec.Language (emptyDef)
+import           Text.Parsec.String   (Parser)
+import qualified Text.Parsec.Token    as Tok
+import           Types
 
 lexer :: Tok.TokenParser ()
 lexer = Tok.makeTokenParser style
@@ -53,7 +53,7 @@ parseString = do
   return $ SString content
 
 parseSymbol :: Parser SExpr
-parseSymbol = SSymbol <$> (Tok.lexeme lexer $ many1 symbolChar)
+parseSymbol = SSymbol <$> Tok.lexeme lexer (many1 symbolChar)
 
 symbolChar :: Parser Char
 symbolChar = symbolStart <|> symbolLetter
@@ -77,9 +77,9 @@ parseSList :: Parser SExpr
 parseSList = parens $ do
     exprs <- many parseSExpr
     return $ case exprs of
-        [] -> SList []
+        []                       -> SList []
         (SSymbol "quote" : rest) -> SList (SSymbol "quote" : rest)
-        xs -> SList xs
+        xs                       -> SList xs
 
 -- Top-level parsers
 parseExpr :: String -> Either ParseError SExpr
@@ -113,17 +113,17 @@ sexprToExpr (SList (SSymbol "if" : rest)) = case rest of
         e <- sexprToExpr elseExpr
         Right $ If c t e
     _ -> Left "Invalid if syntax"
-sexprToExpr (SList (SSymbol "lambda" : SList params : body : [])) = do
+sexprToExpr (SList [SSymbol "lambda", SList params, body]) = do
     paramNames <- mapM extractSymbol params
     bodyExpr <- sexprToExpr body
     Right $ Lambda paramNames bodyExpr
 sexprToExpr (SList exprs) = do
     exprList <- mapM sexprToExpr exprs
     case exprList of
-        [] -> Left "Empty list is not a valid expression"
+        []            -> Left "Empty list is not a valid expression"
         (func : args) -> Right $ Call func args
 sexprToExpr _ = Left "Invalid expression"
 
 extractSymbol :: SExpr -> Either String String
 extractSymbol (SSymbol s) = Right s
-extractSymbol _ = Left "Expected symbol"
+extractSymbol _           = Left "Expected symbol"

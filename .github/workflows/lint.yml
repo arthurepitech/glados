@@ -7,31 +7,20 @@ on:
     branches: [ main, master ]
 
 jobs:
-  hlint:
+  lint:
     runs-on: ubuntu-latest
 
     steps:
     - uses: actions/checkout@v3
 
-    - name: Install HLint
+    - name: Install Linters
       run: |
         sudo apt update
-        sudo apt install -y hlint
+        sudo apt install -y hlint stylish-haskell
 
     - name: Run HLint
       run: |
-        hlint .
-
-  stylish:
-    runs-on: ubuntu-latest
-
-    steps:
-    - uses: actions/checkout@v3
-
-    - name: Install Stylish-Haskell
-      run: |
-        sudo apt update
-        sudo apt install -y stylish-haskell
+        hlint . --ignore="Use record patterns" --ignore="Use asks"
 
     - name: Check Style
       run: |

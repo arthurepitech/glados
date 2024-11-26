@@ -1,12 +1,12 @@
 module EvaluatorSpec (spec) where
 
-import Test.Hspec
-import Types
-import Evaluator
-import Control.Monad.Reader
-import Control.Monad.Except
-import Builtins (primitives)
-import Environment (emptyEnv)
+import           Builtins             (primitives)
+import           Control.Monad.Except
+import           Control.Monad.Reader
+import           Environment          (emptyEnv)
+import           Evaluator
+import           Test.Hspec
+import           Types
 
 runEval :: Eval Value -> IO (Either TypeError Value)
 runEval eval = do
@@ -89,10 +89,10 @@ spec = do
         result `shouldBe` Right (IntVal 11)
 
       it "evaluates factorial function" $ do
-        let factDef = Define "fact" (Lambda ["n"] 
+        let factDef = Define "fact" (Lambda ["n"]
               (If (Call (Symbol "eq?") [Symbol "n", Number 1])
                   (Number 1)
-                  (Call (Symbol "*") [Symbol "n", 
+                  (Call (Symbol "*") [Symbol "n",
                     Call (Symbol "fact") [Call (Symbol "-") [Symbol "n", Number 1]]])))
         let factCall = Call (Symbol "fact") [Number 5]
         result <- runEval $ do

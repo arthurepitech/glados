@@ -1,12 +1,12 @@
 module SecuritySpec (spec) where
 
-import Test.Hspec
-import Types
-import Evaluator
-import Control.Monad.Reader
-import Control.Monad.Except
-import Builtins (primitives)
-import Environment (emptyEnv)
+import           Builtins             (primitives)
+import           Control.Monad.Except
+import           Control.Monad.Reader
+import           Environment          (emptyEnv)
+import           Evaluator
+import           Test.Hspec
+import           Types
 
 runSecurityTest :: Eval Value -> IO (Either TypeError Value)
 runSecurityTest eval = do
@@ -49,4 +49,4 @@ spec = do
 
       it "prevents car on non-list" $ do
         result <- runSecurityTest $ eval (Call (Symbol "car") [Number 42])
-        result `shouldBe` Left (TypeMismatch "List" "Integer") 
+        result `shouldBe` Left (TypeMismatch "List" "Integer")

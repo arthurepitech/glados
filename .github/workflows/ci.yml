@@ -7,22 +7,17 @@ on:
     branches: [ main, master ]
 
 jobs:
-  build:
+  build-and-test:
     runs-on: ubuntu-latest
 
     steps:
     - uses: actions/checkout@v3
 
-    - name: Install GHC and Cabal
+    - name: Install GHC and Stack
       run: |
         sudo apt update
-        sudo apt install -y ghc cabal-install
-        cabal update
-
-    - name: Install Stack
-      run: |
+        sudo apt install -y ghc
         curl -sSL https://get.haskellstack.org/ | sh
-        stack setup
 
     - name: Cache Stack
       uses: actions/cache@v3
@@ -32,7 +27,7 @@ jobs:
         restore-keys: |
           ${{ runner.os }}-stack-
 
-    - name: Build
+    - name: Setup and Build
       run: |
         stack setup
         make

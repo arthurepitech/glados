@@ -1,10 +1,10 @@
 module Environment (Env, emptyEnv, lookupVar, defineVar) where
 
-import Types
-import Control.Monad.Except
-import Control.Monad.Reader
-import Data.IORef
-import qualified Data.Map as Map
+import           Control.Monad.Except
+import           Control.Monad.Reader
+import           Data.IORef
+import qualified Data.Map             as Map
+import           Types
 
 emptyEnv :: [(String, Value)] -> IO Env
 emptyEnv primitives = do
@@ -18,7 +18,7 @@ lookupVar var = do
     envMap <- liftIO $ readIORef env
     case Map.lookup var envMap of
         Just val -> return val
-        Nothing -> throwError $ UnboundVariable var
+        Nothing  -> throwError $ UnboundVariable var
 
 defineVar :: String -> Value -> Eval Value
 defineVar var val = do

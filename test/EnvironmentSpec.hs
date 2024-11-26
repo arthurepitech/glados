@@ -1,11 +1,11 @@
 module EnvironmentSpec (spec) where
 
-import Test.Hspec
-import Types
-import Environment
-import Control.Monad.Reader
-import Control.Monad.Except
-import Builtins (primitives)
+import           Builtins             (primitives)
+import           Control.Monad.Except
+import           Control.Monad.Reader
+import           Environment
+import           Test.Hspec
+import           Types
 
 runEnvTest :: Eval a -> IO (Either TypeError a)
 runEnvTest eval = do
@@ -19,7 +19,7 @@ spec = do
       result <- runEnvTest $ lookupVar "+"
       case result of
         Right (PrimFunc _) -> return ()
-        _ -> expectationFailure "Expected primitive function"
+        _                  -> expectationFailure "Expected primitive function"
 
     it "defines and looks up variables" $ do
       result <- runEnvTest $ do
@@ -53,4 +53,4 @@ spec = do
         lookupVar "+"
       case result of
         Right (PrimFunc _) -> return ()
-        _ -> expectationFailure "Expected primitive function"
+        _                  -> expectationFailure "Expected primitive function"
