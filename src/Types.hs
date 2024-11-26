@@ -58,8 +58,8 @@ instance Show Value where
   show (StringVal s)   = show s
   show (SymbolVal s)   = s
   show (ListVal vs)    = "(" ++ unwords (map show vs) ++ ")"
-  show (FuncVal _ _ _) = "#<procedure>"
-  show (PrimFunc _)    = "#<primitive>"
+  show (FuncVal _ _ _) = "<function>"
+  show (PrimFunc _)    = "<primitive>"
   show NullVal         = "()"
 
 instance Eq Value where
