@@ -11,16 +11,29 @@ jobs:
     steps:
     - uses: actions/checkout@v3
 
-    - name: Install Haddock
+    - name: Install Haddock and Stack
       run: |
         sudo apt update
         sudo apt install -y ghc cabal-install
-        cabal update
-        cabal install haddock
+        curl -sSL https://get.haskellstack.org/ | sh
+        stack setup
+
+    - name: Cache Stack
+      uses: actions/cache@v3
+      with:
+        path: ~/.stack
+        key: ${{ runner.os }}-stack-${{ hashFiles('stack.yaml') }}
+        restore-keys: |
+          ${{ runner.os }}-stack-
 
     - name: Generate Documentation
       run: |
-        stack haddock
+        stack build --haddock
+        mkdir -p docs
+        cp -r $(stack path --local-doc-root)/* docs/
+
+    - name: Archive Documentation
+      uses: actions/upload-artifact
 
     - name: Deploy to GitHub Pages
       uses: peaceiris/actions-gh-pages@v3
