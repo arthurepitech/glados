@@ -10,13 +10,13 @@ lexer :: Tok.TokenParser ()
 lexer = Tok.makeTokenParser style
   where
     ops = ["+", "-", "*", "div", "mod", "<", "eq?"]
-    names = ["define", "lambda", "if", "#t", "#f"]
+    names = ["define", "lambda", "if", "quote", "car", "cdr", "cons", "null?", "append", "length"]
     style = emptyDef {
       Tok.commentLine = ";",
       Tok.reservedOpNames = ops,
       Tok.reservedNames = names,
-      Tok.identStart = letter <|> oneOf "+-*/<=>?!#",
-      Tok.identLetter = alphaNum <|> oneOf "+-*/<=>?!_#"
+      Tok.identStart = letter <|> oneOf "+-*/<=>?!#'",
+      Tok.identLetter = alphaNum <|> oneOf "+-*/<=>?!_#'"
     }
 
 integer :: Parser Integer
@@ -28,16 +28,32 @@ symbol = Tok.identifier lexer
 reserved :: String -> Parser ()
 reserved = Tok.reserved lexer
 
+reservedOp :: String -> Parser ()
+reservedOp = Tok.reservedOp lexer
+
 parens :: Parser a -> Parser a
 parens = Tok.parens lexer
 
+parseQuoted :: Parser SExpr
+parseQuoted = do
+    char '\''
+    expr <- parseSExpr
+    return $ SList [SSymbol "quote", expr]
+
 parseSExpr :: Parser SExpr
-parseSExpr = parseAtom <|> parseSList
+parseSExpr = try parseBoolean
+         <|> try parseQuoted
+         <|> try parseSList
+         <|> try parseNumber
+         <|> try parseString
+         <|> try parseOperator
+         <|> parseSymbol
 
 parseAtom :: Parser SExpr
-parseAtom = try parseNumber
-         <|> try parseBoolean
-         <|> parseSymbol
+parseAtom = try parseBoolean
+        <|> try parseNumber
+        <|> try parseString
+        <|> parseSymbol
 
 parseNumber :: Parser SExpr
 parseNumber = SInt <$> integer
@@ -54,7 +70,7 @@ parseSymbol = do
     s <- (try (reserved "define" >> return "define")
       <|> try (reserved "lambda" >> return "lambda")
       <|> try (reserved "if" >> return "if")
-      <|> symbol)
+      <|> try (symbol))
     return $ SSymbol s
 
 parseSList :: Parser SExpr
@@ -66,13 +82,16 @@ parseExpr :: String -> Either ParseError SExpr
 parseExpr = parse (parseSExpr <* eof) ""
 
 parseProgram :: String -> Either ParseError [SExpr]
-parseProgram = parse (many parseSExpr <* eof) ""
+parseProgram = parse (whiteSpace *> many (parseSExpr <* many (oneOf " \t\n;") <* many (char ';' *> many (noneOf "\n") *> char '\n')) <* eof) ""
+  where
+    whiteSpace = many (oneOf " \t\n" <|> (char ';' *> many (noneOf "\n") *> char '\n'))
 
 sexprToExpr :: SExpr -> Either String Expr
 sexprToExpr (SInt n) = Right $ Number n
 sexprToExpr (SBool b) = Right $ Boolean b
 sexprToExpr (SSymbol s) = Right $ Symbol s
-sexprToExpr (SList []) = Left "Empty list is not a valid expression"
+sexprToExpr (SList []) = Right $ List []
+sexprToExpr (SList [SSymbol "quote", expr]) = Right $ Quote expr
 sexprToExpr (SList (SSymbol "define" : rest)) = case rest of
     [SSymbol var, val] -> Define var <$> sexprToExpr val
     _ -> Left "Invalid define syntax"
@@ -95,3 +114,27 @@ sexprToExpr (SList (func : args)) = do
 extractSymbol :: SExpr -> Either String String
 extractSymbol (SSymbol s) = Right s
 extractSymbol _ = Left "Expected symbol"
+
+parseOperator :: Parser SExpr
+parseOperator = do
+    op <- (try (reservedOp "+" >> return "+")
+       <|> try (reservedOp "-" >> return "-")
+       <|> try (reservedOp "*" >> return "*")
+       <|> try (reservedOp "div" >> return "div")
+       <|> try (reservedOp "mod" >> return "mod")
+       <|> try (reservedOp "<" >> return "<")
+       <|> try (reservedOp "eq?" >> return "eq?")
+       <|> try (reserved "car" >> return "car")
+       <|> try (reserved "cdr" >> return "cdr")
+       <|> try (reserved "cons" >> return "cons")
+       <|> try (reserved "null?" >> return "null?")
+       <|> try (reserved "append" >> return "append")
+       <|> try (reserved "length" >> return "length"))
+    return $ SSymbol op
+
+parseString :: Parser SExpr
+parseString = do
+    char '"'
+    s <- many (noneOf "\"")
+    char '"'
+    return $ SSymbol s
