@@ -79,14 +79,12 @@ runProgram exprs = do
 
 evalProgram :: [Expr] -> Eval Value
 evalProgram [] = return NullVal
-evalProgram [expr] = do
-    val <- eval expr
-    liftIO $ print val
-    return val
 evalProgram (expr:exprs) = do
     val <- eval expr
     liftIO $ print val
-    evalProgram exprs
+    if null exprs
+        then return val
+        else evalProgram exprs
 
 apply :: Value -> [Value] -> Eval Value
 apply (PrimFunc f) args = f args

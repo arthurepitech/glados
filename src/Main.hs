@@ -44,4 +44,4 @@ main = do
                         Left err -> do
                             hPutStrLn stderr $ handleError err
                             exitWith (ExitFailure 84)
-                        Right val -> print val
+                        Right _ -> return ()
