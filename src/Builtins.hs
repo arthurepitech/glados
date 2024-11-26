@@ -45,6 +45,7 @@ numericSub [IntVal x] = return $ IntVal (-x)
 numericSub (IntVal x : xs) = foldNumericOp (-) x xs
 numericSub _ = throwError $ InvalidArguments "Invalid arguments to -"
 
+numericMul :: [Value] -> Eval Value
 numericMul = foldNumericOp (*) 1
 
 numericDiv :: [Value] -> Eval Value
@@ -103,23 +104,23 @@ greaterOrEqual _ = throwError $ InvalidArguments "Invalid arguments to >="
 
 notFunc :: [Value] -> Eval Value
 notFunc [BoolVal x] = return $ BoolVal (not x)
-notFunc [x] = throwError $ TypeMismatch "Boolean" (getType x)
-notFunc _ = throwError $ InvalidArguments "Invalid arguments to not"
+notFunc [x]         = throwError $ TypeMismatch "Boolean" (getType x)
+notFunc _           = throwError $ InvalidArguments "Invalid arguments to not"
 
 -- Nouvelles fonctions primitives
 andFunc :: [Value] -> Eval Value
-andFunc [] = return $ BoolVal True
-andFunc (BoolVal x : xs) = if not x 
-    then return $ BoolVal False 
-    else andFunc xs
-andFunc (x:_) = throwError $ TypeMismatch "Boolean" (getType x)
+andFunc []                = return $ BoolVal True
+andFunc (BoolVal x : xs)  = if not x
+                               then return $ BoolVal False
+                               else andFunc xs
+andFunc (x:_)            = throwError $ TypeMismatch "Boolean" (getType x)
 
 orFunc :: [Value] -> Eval Value
-orFunc [] = return $ BoolVal False
-orFunc (BoolVal x : xs) = if x 
-    then return $ BoolVal True 
-    else orFunc xs
-orFunc (x:_) = throwError $ TypeMismatch "Boolean" (getType x)
+orFunc []                = return $ BoolVal False
+orFunc (BoolVal x : xs)  = if x
+                              then return $ BoolVal True
+                              else orFunc xs
+orFunc (x:_)            = throwError $ TypeMismatch "Boolean" (getType x)
 
 stringAppend :: [Value] -> Eval Value
 stringAppend [] = return $ StringVal ""
@@ -169,15 +170,15 @@ appendFunc _ = throwError $ InvalidArguments "Invalid arguments to append"
 
 -- length: Returns the length of a list
 lengthFunc :: [Value] -> Eval Value
-lengthFunc [ListVal xs] = 
+lengthFunc [ListVal xs] =
     if any isSymbol xs
         then throwError $ InvalidArguments "Circular list detected"
         else return $ IntVal (fromIntegral $ length xs)
   where
     isSymbol (SymbolVal _) = True
-    isSymbol _ = False
+    isSymbol _             = False
 lengthFunc [x] = throwError $ TypeMismatch "List" (getType x)
-lengthFunc _ = throwError $ InvalidArguments "Invalid arguments to length"
+lengthFunc _   = throwError $ InvalidArguments "Invalid arguments to length"
 
 -- null?: Checks if a list is empty
 nullFunc :: [Value] -> Eval Value
