@@ -16,33 +16,49 @@ primitives =
   , ("<=", PrimFunc lessOrEqual)
   , (">=", PrimFunc greaterOrEqual)
   , ("not", PrimFunc notFunc)
+  -- Bonus primitives
+  , ("list", PrimFunc listFunc)
+  , ("car", PrimFunc carFunc)
+  , ("cdr", PrimFunc cdrFunc)
+  , ("cons", PrimFunc consFunc)
+  , ("append", PrimFunc appendFunc)
+  , ("length", PrimFunc lengthFunc)
+  , ("null?", PrimFunc nullFunc)
+  , ("list?", PrimFunc isListFunc)
+  , ("symbol?", PrimFunc isSymbolFunc)
   ]
 
+-- Numeric operations
 numericAdd :: [Value] -> Eval Value
-numericAdd [IntVal x, IntVal y] = return $ IntVal (x + y)
-numericAdd _ = throwError "Invalid arguments to +"
+numericAdd vals = foldNumericOp (+) 0 vals
 
 numericSub :: [Value] -> Eval Value
-numericSub [IntVal x, IntVal y] = return $ IntVal (x - y)
+numericSub [] = throwError "Invalid arguments to -"
+numericSub [IntVal x] = return $ IntVal (-x)
+numericSub (IntVal x : xs) = foldNumericOp (-) x xs
 numericSub _ = throwError "Invalid arguments to -"
 
 numericMul :: [Value] -> Eval Value
-numericMul [IntVal x, IntVal y] = return $ IntVal (x * y)
-numericMul _ = throwError "Invalid arguments to *"
+numericMul vals = foldNumericOp (*) 1 vals
 
 numericDiv :: [Value] -> Eval Value
-numericDiv [IntVal x, IntVal 0] = throwError "Division by zero"
-numericDiv [IntVal x, IntVal y] = return $ IntVal (x `div` y)
+numericDiv [] = throwError "Invalid arguments to div"
+numericDiv [IntVal x] = if x == 0 then throwError "Division by zero" else return $ IntVal (div 1 x)
+numericDiv (IntVal x : xs) = foldNumericOp div x xs
 numericDiv _ = throwError "Invalid arguments to div"
 
 numericMod :: [Value] -> Eval Value
-numericMod [IntVal x, IntVal 0] = throwError "Modulo by zero"
-numericMod [IntVal x, IntVal y] = return $ IntVal (x `mod` y)
+numericMod [IntVal x, IntVal y] = if y == 0 then throwError "Modulo by zero" else return $ IntVal (mod x y)
 numericMod _ = throwError "Invalid arguments to mod"
 
+foldNumericOp :: (Integer -> Integer -> Integer) -> Integer -> [Value] -> Eval Value
+foldNumericOp op acc [] = return $ IntVal acc
+foldNumericOp op acc (IntVal x : xs) = foldNumericOp op (acc `op` x) xs
+foldNumericOp _ _ (v : _) = throwError $ "Invalid argument to numeric operation: expected integer, got " ++ show v
+
+-- Comparison operations
 eq :: [Value] -> Eval Value
-eq [IntVal x, IntVal y] = return $ BoolVal (x == y)
-eq [BoolVal x, BoolVal y] = return $ BoolVal (x == y)
+eq [x, y] = return $ BoolVal (x == y)
 eq _ = throwError "Invalid arguments to eq?"
 
 lessThan :: [Value] -> Eval Value
@@ -64,3 +80,53 @@ greaterOrEqual _ = throwError "Invalid arguments to >="
 notFunc :: [Value] -> Eval Value
 notFunc [BoolVal x] = return $ BoolVal (not x)
 notFunc _ = throwError "Invalid arguments to not"
+
+-- Bonus primitives
+
+-- list: Creates a list from the given arguments
+listFunc :: [Value] -> Eval Value
+listFunc vals = return $ ListVal vals
+
+-- car: Returns the first element of a list
+carFunc :: [Value] -> Eval Value
+carFunc [ListVal (x:_)] = return x
+carFunc [ListVal []] = throwError "Cannot take car of an empty list"
+carFunc _ = throwError "Invalid arguments to car"
+
+-- cdr: Returns the rest of the list after the first element
+cdrFunc :: [Value] -> Eval Value
+cdrFunc [ListVal (_:xs)] = return $ ListVal xs
+cdrFunc [ListVal []] = throwError "Cannot take cdr of an empty list"
+cdrFunc _ = throwError "Invalid arguments to cdr"
+
+-- cons: Constructs a new list by adding an element to the front of an existing list
+consFunc :: [Value] -> Eval Value
+consFunc [x, ListVal xs] = return $ ListVal (x:xs)
+consFunc _ = throwError "Invalid arguments to cons"
+
+-- append: Concatenates two lists
+appendFunc :: [Value] -> Eval Value
+appendFunc [ListVal xs, ListVal ys] = return $ ListVal (xs ++ ys)
+appendFunc _ = throwError "Invalid arguments to append"
+
+-- length: Returns the length of a list
+lengthFunc :: [Value] -> Eval Value
+lengthFunc [ListVal xs] = return $ IntVal (fromIntegral $ length xs)
+lengthFunc _ = throwError "Invalid arguments to length"
+
+-- null?: Checks if a list is empty
+nullFunc :: [Value] -> Eval Value
+nullFunc [ListVal []] = return $ BoolVal True
+nullFunc [ListVal _] = return $ BoolVal False
+nullFunc _ = throwError "Invalid arguments to null?"
+
+-- Nouvelles fonctions primitives
+isListFunc :: [Value] -> Eval Value
+isListFunc [ListVal _] = return $ BoolVal True
+isListFunc [_] = return $ BoolVal False
+isListFunc _ = throwError "Invalid arguments to list?"
+
+isSymbolFunc :: [Value] -> Eval Value
+isSymbolFunc [SymbolVal _] = return $ BoolVal True
+isSymbolFunc [_] = return $ BoolVal False
+isSymbolFunc _ = throwError "Invalid arguments to symbol?"
