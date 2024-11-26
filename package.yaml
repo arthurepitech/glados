@@ -1,0 +1,41 @@
+name: Glados
+version: 0.1.0.0
+github: "arthurepitech/Glados"
+license: BSD3
+author: "Arthur Dos Santos"
+maintainer: "arthur.dos.santos@epitech.eu"
+copyright: "2024 Arthur Dos Santos"
+description: Please see the README on GitHub
+
+dependencies:
+- base >= 4.7 && < 5
+- parsec
+- mtl
+- transformers
+- containers
+
+library:
+  source-dirs: src
+
+executables:
+  Glados:
+    main: Main.hs
+    source-dirs: src
+    ghc-options: -Wall
+    dependencies:
+    - Glados
+    - parsec
+    - mtl
+    - transformers
+    - containers
+
+tests:
+  Glados-test:
+    main: Spec.hs
+    source-dirs: test
+    ghc-options: -Wall -threaded -rtsopts -with-rtsopts=-N
+    dependencies:
+    - Glados
+    - hspec
+    - QuickCheck
+    - containers

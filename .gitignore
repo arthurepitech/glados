@@ -1,0 +1,41 @@
+# Documentation PDFs
+B-FUN-500_GLaDOS.pdf
+B-FUN-500_GLaDOS_bootstrap.pdf
+B-FUN-500_GLaDOS_bootstrap2.pdf
+
+# Haskell build artifacts
+.stack-work/
+dist/
+dist-newstyle/
+*.hi
+*.o
+*.hcr
+*.prof
+*.aux
+*.hp
+*.eventlog
+cabal.project.local
+.ghc.environment.*
+
+# Binary files
+glados
+glados.exe
+
+# IDE and editor files
+.vscode/
+.idea/
+*.swp
+*~
+
+# System files
+.DS_Store
+Thumbs.db
+
+# Test artifacts
+.hpc/
+*.tix
+
+# Cabal & Stack specific
+cabal.sandbox.config
+.cabal-sandbox/
+stack.yaml.lock
