@@ -18,7 +18,7 @@ lookupVar var = do
     envMap <- liftIO $ readIORef env
     case Map.lookup var envMap of
         Just val -> return val
-        Nothing -> throwError $ "Unbound variable: " ++ var
+        Nothing -> throwError $ UnboundVariable var
 
 defineVar :: String -> Value -> Eval Value
 defineVar var val = do
