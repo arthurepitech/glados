@@ -7,7 +7,7 @@ import Control.Monad.Reader
 import Control.Monad.Except
 import Builtins (primitives)
 
-runEnvTest :: Eval a -> IO (Either String a)
+runEnvTest :: Eval a -> IO (Either TypeError a)
 runEnvTest eval = do
     env <- emptyEnv primitives
     runExceptT $ runReaderT eval env
@@ -29,7 +29,7 @@ spec = do
 
     it "handles undefined variables" $ do
       result <- runEnvTest $ lookupVar "undefined"
-      result `shouldBe` Left "Unbound variable: undefined"
+      result `shouldBe` Left (UnboundVariable "undefined")
 
     it "allows variable redefinition" $ do
       result <- runEnvTest $ do

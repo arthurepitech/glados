@@ -1,4 +1,4 @@
-module Evaluator (eval, runProgram) where
+module Evaluator (eval, evalProgram, runProgram) where
 
 import Types
 import Environment
@@ -37,15 +37,24 @@ eval' (If cond thenExpr elseExpr) = do
     case condVal of
         BoolVal True -> eval thenExpr
         BoolVal False -> eval elseExpr
-        _ -> throwError "Condition must be a boolean"
+        _ -> throwError (TypeMismatch "Boolean" (getType condVal))
 eval' (Lambda params body) = do
     env <- ask
     return $ FuncVal params body env
 eval' (Call funcExpr args) = do
     funcVal <- eval funcExpr
-    argVals <- mapM eval args
-    apply funcVal argVals
-eval' _ = throwError "Unsupported expression"
+    case funcVal of
+        FuncVal params body env -> do
+            if length params /= length args
+                then throwError $ InvalidArguments "Wrong number of arguments"
+                else do
+                    argVals <- mapM eval args
+                    local (const env) $ bindArgs params argVals >> eval body
+        PrimFunc f -> do
+            argVals <- mapM eval args
+            f argVals
+        _ -> throwError $ NotAFunction (getType funcVal)
+eval' _ = throwError $ Default "Unsupported expression"
 
 evalQuote :: Expr -> Eval Value
 evalQuote (Number n) = return $ IntVal n
@@ -58,7 +67,7 @@ evalQuote (List exprs) = do
 evalQuote (QuotedList exprs) = do
     vals <- mapM evalQuote exprs
     return $ ListVal vals
-evalQuote _ = throwError "Expression non supportée dans quote"
+evalQuote _ = throwError $ InvalidArguments "Expression non supportée dans quote"
 
 runProgram :: [Expr] -> IO ()
 runProgram exprs = do
@@ -66,7 +75,7 @@ runProgram exprs = do
   result <- runExceptT (runReaderT (evalProgram exprs) env)
   case result of
     Left err -> do
-      hPutStrLn stderr ("Error: " ++ err)
+      hPutStrLn stderr ("Error: " ++ show err)
       exitWith (ExitFailure 84)
     Right _ -> return ()
 
@@ -85,7 +94,7 @@ apply :: Value -> [Value] -> Eval Value
 apply (PrimFunc f) args = f args
 apply (FuncVal params body closureEnv) args = do
     if length params /= length args
-        then throwError "Wrong number of arguments"
+        then throwError $ InvalidArguments "Wrong number of arguments"
         else do
             newEnv <- liftIO $ newIORef Map.empty
             parentEnv <- liftIO $ readIORef closureEnv
@@ -93,7 +102,7 @@ apply (FuncVal params body closureEnv) args = do
             local (const newEnv) $ do
                 zipWithM_ defineVar params args
                 eval body
-apply _ _ = throwError "Not a function"
+apply _ _ = throwError (NotAFunction "Not a function")
 
 evalQuoted :: SExpr -> Eval Value
 evalQuoted sexpr = case sexpr of
@@ -101,3 +110,9 @@ evalQuoted sexpr = case sexpr of
     SInt n -> return $ IntVal n
     SBool b -> return $ BoolVal b
     SSymbol s -> return $ SymbolVal s
+
+bindArgs :: [String] -> [Value] -> Eval ()
+bindArgs params args = 
+    if length params /= length args
+        then throwError $ InvalidArguments "Wrong number of arguments"
+        else zipWithM_ defineVar params args

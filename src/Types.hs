@@ -27,6 +27,17 @@ data Expr
   | QuotedList [Expr]
   deriving (Eq, Show)
 
+data TypeError
+  = TypeMismatch String String
+  | UnboundVariable String
+  | InvalidArguments String
+  | DivisionByZero
+  | EmptyList
+  | NotAFunction String
+  | InvalidExpression String
+  | Default String
+  deriving (Show, Eq)
+
 data Value
   = IntVal Integer
   | BoolVal Bool
@@ -38,16 +49,17 @@ data Value
   | NullVal
 
 type Env = IORef (Map.Map String Value)
-type Eval a = ReaderT Env (ExceptT String IO) a
+type Eval a = ReaderT Env (ExceptT TypeError IO) a
 
 instance Show Value where
   show (IntVal n) = show n
-  show (BoolVal b) = if b then "#t" else "#f"
+  show (BoolVal True) = "#t"
+  show (BoolVal False) = "#f"
   show (StringVal s) = show s
   show (SymbolVal s) = s
-  show (ListVal vals) = "(" ++ unwords (map show vals) ++ ")"
-  show (FuncVal _ _ _) = "<function>"
-  show (PrimFunc _) = "<primitive>"
+  show (ListVal vs) = "(" ++ unwords (map show vs) ++ ")"
+  show (FuncVal _ _ _) = "#<procedure>"
+  show (PrimFunc _) = "#<primitive>"
   show NullVal = "()"
 
 instance Eq Value where
@@ -56,7 +68,15 @@ instance Eq Value where
   StringVal x == StringVal y = x == y
   SymbolVal x == SymbolVal y = x == y
   ListVal x == ListVal y = x == y
-  PrimFunc _ == PrimFunc _ = True
-  FuncVal _ _ _ == FuncVal _ _ _ = True
   NullVal == NullVal = True
   _ == _ = False
+
+getType :: Value -> String
+getType (IntVal _) = "Integer"
+getType (BoolVal _) = "Boolean"
+getType (StringVal _) = "String"
+getType (SymbolVal _) = "Symbol"
+getType (ListVal _) = "List"
+getType (FuncVal _ _ _) = "Function"
+getType (PrimFunc _) = "Primitive Function"
+getType NullVal = "Null"
