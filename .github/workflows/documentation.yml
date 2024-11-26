@@ -11,12 +11,11 @@ jobs:
     steps:
     - uses: actions/checkout@v3
 
-    - name: Install Haddock and Stack
+    - name: Install GHC and Stack
       run: |
         sudo apt update
-        sudo apt install -y ghc cabal-install
+        sudo apt install -y ghc
         curl -sSL https://get.haskellstack.org/ | sh
-        stack setup
 
     - name: Cache Stack
       uses: actions/cache@v3
@@ -26,14 +25,17 @@ jobs:
         restore-keys: |
           ${{ runner.os }}-stack-
 
-    - name: Generate Documentation
+    - name: Build Documentation
       run: |
         stack build --haddock
         mkdir -p docs
         cp -r $(stack path --local-doc-root)/* docs/
 
     - name: Archive Documentation
-      uses: actions/upload-artifact
+      uses: actions/upload-artifact@v3
+      with:
+        name: documentation
+        path: docs
 
     - name: Deploy to GitHub Pages
       uses: peaceiris/actions-gh-pages@v3
