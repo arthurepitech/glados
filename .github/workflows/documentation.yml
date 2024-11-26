@@ -36,14 +36,13 @@ jobs:
         <!DOCTYPE html>
         <html>
         <head>
-            <title>HAL Documentation</title>
+            <title>Glados Documentation</title>
             <meta charset="utf-8">
         </head>
         <body>
-            <h1>HAL Documentation</h1>
+            <h1>Glados Documentation</h1>
             <ul>
-                <li><a href="./hal/index.html">API Documentation</a></li>
-                <li><a href="./test/index.html">Test Documentation</a></li>
+                <li><a href="./Glados-0.1.0.0/index.html">API Documentation</a></li>
             </ul>
         </body>
         </html>
