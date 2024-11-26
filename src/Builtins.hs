@@ -12,6 +12,10 @@ primitives =
   , ("mod", PrimFunc numericMod)
   , ("eq?", PrimFunc eq)
   , ("<", PrimFunc lessThan)
+  , (">", PrimFunc greaterThan)
+  , ("<=", PrimFunc lessOrEqual)
+  , (">=", PrimFunc greaterOrEqual)
+  , ("not", PrimFunc notFunc)
   , ("cons", PrimFunc cons)
   , ("car", PrimFunc car)
   , ("cdr", PrimFunc cdr)
@@ -50,6 +54,22 @@ eq _ = throwError "Invalid arguments to eq?"
 lessThan :: [Value] -> Eval Value
 lessThan [IntVal x, IntVal y] = return $ BoolVal (x < y)
 lessThan _ = throwError "Invalid arguments to <"
+
+greaterThan :: [Value] -> Eval Value
+greaterThan [IntVal x, IntVal y] = return $ BoolVal (x > y)
+greaterThan _ = throwError "Invalid arguments to >"
+
+lessOrEqual :: [Value] -> Eval Value
+lessOrEqual [IntVal x, IntVal y] = return $ BoolVal (x <= y)
+lessOrEqual _ = throwError "Invalid arguments to <="
+
+greaterOrEqual :: [Value] -> Eval Value
+greaterOrEqual [IntVal x, IntVal y] = return $ BoolVal (x >= y)
+greaterOrEqual _ = throwError "Invalid arguments to >="
+
+notFunc :: [Value] -> Eval Value
+notFunc [BoolVal x] = return $ BoolVal (not x)
+notFunc _ = throwError "Invalid arguments to not"
 
 cons :: [Value] -> Eval Value
 cons [x, ListVal xs] = return $ ListVal (x:xs)
