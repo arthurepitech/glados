@@ -32,13 +32,10 @@ jobs:
         stack build --haddock --haddock-deps
         mkdir -p docs
         cp -r $(stack path --local-doc-root)/* docs/
-        # Créer un index.html personnalisé
         echo "<meta http-equiv=\"refresh\" content=\"0; url=./HAL/index.html\">" > docs/index.html
 
-    - name: Deploy to GitHub Pages
-      uses: peaceiris/actions-gh-pages@v3
+    - name: Archive Documentation
+      uses: actions/upload-artifact@v3
       with:
-        github_token: ${{ secrets.GITHUB_TOKEN }}
-        publish_dir: ./docs
-        enable_jekyll: false
-        force_orphan: true
+        name: documentation
+        path: docs/
