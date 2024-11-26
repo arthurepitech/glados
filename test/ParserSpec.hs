@@ -45,7 +45,7 @@ spec = do
       
       parseExpr "'(1 \"hello\" #t 42)" `shouldBe`
         Right (SList [SSymbol "quote",
-              SList [SInt 1, SSymbol "hello", SBool True, SInt 42]])
+              SList [SInt 1, SString "hello", SBool True, SInt 42]])
 
       parseExpr "'()" `shouldBe`
         Right (SList [SSymbol "quote", SList []])
