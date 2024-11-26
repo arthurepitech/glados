@@ -1,9 +1,9 @@
 module Types where
 
-import Control.Monad.Except
-import Control.Monad.Reader
-import Data.IORef
-import qualified Data.Map as Map
+import           Control.Monad.Except
+import           Control.Monad.Reader
+import           Data.IORef
+import qualified Data.Map             as Map
 
 data SExpr
   = SInt Integer
@@ -52,31 +52,31 @@ type Env = IORef (Map.Map String Value)
 type Eval a = ReaderT Env (ExceptT TypeError IO) a
 
 instance Show Value where
-  show (IntVal n) = show n
-  show (BoolVal True) = "#t"
+  show (IntVal n)      = show n
+  show (BoolVal True)  = "#t"
   show (BoolVal False) = "#f"
-  show (StringVal s) = show s
-  show (SymbolVal s) = s
-  show (ListVal vs) = "(" ++ unwords (map show vs) ++ ")"
+  show (StringVal s)   = show s
+  show (SymbolVal s)   = s
+  show (ListVal vs)    = "(" ++ unwords (map show vs) ++ ")"
   show (FuncVal _ _ _) = "#<procedure>"
-  show (PrimFunc _) = "#<primitive>"
-  show NullVal = "()"
+  show (PrimFunc _)    = "#<primitive>"
+  show NullVal         = "()"
 
 instance Eq Value where
-  IntVal x == IntVal y = x == y
-  BoolVal x == BoolVal y = x == y
+  IntVal x == IntVal y       = x == y
+  BoolVal x == BoolVal y     = x == y
   StringVal x == StringVal y = x == y
   SymbolVal x == SymbolVal y = x == y
-  ListVal x == ListVal y = x == y
-  NullVal == NullVal = True
-  _ == _ = False
+  ListVal x == ListVal y     = x == y
+  NullVal == NullVal         = True
+  _ == _                     = False
 
 getType :: Value -> String
-getType (IntVal _) = "Integer"
-getType (BoolVal _) = "Boolean"
-getType (StringVal _) = "String"
-getType (SymbolVal _) = "Symbol"
-getType (ListVal _) = "List"
+getType (IntVal _)      = "Integer"
+getType (BoolVal _)     = "Boolean"
+getType (StringVal _)   = "String"
+getType (SymbolVal _)   = "Symbol"
+getType (ListVal _)     = "List"
 getType (FuncVal _ _ _) = "Function"
-getType (PrimFunc _) = "Primitive Function"
-getType NullVal = "Null"
+getType (PrimFunc _)    = "Primitive Function"
+getType NullVal         = "Null"

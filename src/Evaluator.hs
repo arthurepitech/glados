@@ -1,14 +1,14 @@
 module Evaluator (eval, evalProgram, runProgram) where
 
-import Types
-import Environment
-import Control.Monad.Except
-import Control.Monad.Reader
-import qualified Data.Map as Map
-import Data.IORef (newIORef, readIORef, modifyIORef)
-import Builtins (primitives)
-import System.IO
-import System.Exit
+import           Builtins             (primitives)
+import           Control.Monad.Except
+import           Control.Monad.Reader
+import           Data.IORef           (modifyIORef, newIORef, readIORef)
+import qualified Data.Map             as Map
+import           Environment
+import           System.Exit
+import           System.IO
+import           Types
 
 eval :: Expr -> Eval Value
 eval (Quote expr) = evalQuote expr
@@ -16,9 +16,9 @@ eval (QuotedList exprs) = do
     vals <- mapM evalQuote exprs
     return $ ListVal vals
 eval expr = case expr of
-    List [] -> return $ ListVal []
+    List []                     -> return $ ListVal []
     List (Symbol "quote" : [x]) -> evalQuote x
-    _ -> eval' expr
+    _                           -> eval' expr
 
 eval' :: Expr -> Eval Value
 eval' (Number n) = return $ IntVal n
@@ -35,12 +35,10 @@ eval' (Define var expr) = do
 eval' (If cond thenExpr elseExpr) = do
     condVal <- eval cond
     case condVal of
-        BoolVal True -> eval thenExpr
+        BoolVal True  -> eval thenExpr
         BoolVal False -> eval elseExpr
-        _ -> throwError (TypeMismatch "Boolean" (getType condVal))
-eval' (Lambda params body) = do
-    env <- ask
-    return $ FuncVal params body env
+        _             -> throwError (TypeMismatch "Boolean" (getType condVal))
+eval' (Lambda params body) = asks (FuncVal params body)
 eval' (Call funcExpr args) = do
     funcVal <- eval funcExpr
     case funcVal of
@@ -107,12 +105,12 @@ apply _ _ = throwError (NotAFunction "Not a function")
 evalQuoted :: SExpr -> Eval Value
 evalQuoted sexpr = case sexpr of
     SList exprs -> ListVal <$> mapM evalQuoted exprs
-    SInt n -> return $ IntVal n
-    SBool b -> return $ BoolVal b
-    SSymbol s -> return $ SymbolVal s
+    SInt n      -> return $ IntVal n
+    SBool b     -> return $ BoolVal b
+    SSymbol s   -> return $ SymbolVal s
 
 bindArgs :: [String] -> [Value] -> Eval ()
-bindArgs params args = 
+bindArgs params args =
     if length params /= length args
         then throwError $ InvalidArguments "Wrong number of arguments"
         else zipWithM_ defineVar params args
