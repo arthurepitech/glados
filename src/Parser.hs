@@ -9,72 +9,102 @@ import Types
 lexer :: Tok.TokenParser ()
 lexer = Tok.makeTokenParser style
   where
-    ops = ["+", "-", "*", "div", "mod", "<", "eq?"]
-    names = ["define", "lambda", "if", "#t", "#f"]
     style = emptyDef {
       Tok.commentLine = ";",
-      Tok.reservedOpNames = ops,
-      Tok.reservedNames = names,
-      Tok.identStart = letter <|> oneOf "+-*/<=>?!#",
-      Tok.identLetter = alphaNum <|> oneOf "+-*/<=>?!_#"
+      Tok.identStart = symbolStart,
+      Tok.identLetter = symbolLetter,
+      Tok.opStart = symbolStart,
+      Tok.opLetter = symbolLetter,
+      Tok.reservedNames = [],
+      Tok.reservedOpNames = []
     }
 
-integer :: Parser Integer
-integer = Tok.integer lexer
+symbolStart :: Parser Char
+symbolStart = letter <|> oneOf "+-*/<=>?!_#$%&~^"
 
-symbol :: Parser String
-symbol = Tok.identifier lexer
-
-reserved :: String -> Parser ()
-reserved = Tok.reserved lexer
+symbolLetter :: Parser Char
+symbolLetter = alphaNum <|> oneOf "+-*/<=>?!_#$%&~^"
 
 parens :: Parser a -> Parser a
 parens = Tok.parens lexer
 
-parseSExpr :: Parser SExpr
-parseSExpr = parseAtom <|> parseSList
-
-parseAtom :: Parser SExpr
-parseAtom = try parseNumber
-         <|> try parseBoolean
-         <|> parseSymbol
+integer :: Parser Integer
+integer = do
+    sign <- optionMaybe (oneOf "+-")
+    num <- Tok.natural lexer
+    return $ case sign of
+               Just '-' -> - (fromInteger num)
+               _        -> fromInteger num
 
 parseNumber :: Parser SExpr
 parseNumber = SInt <$> integer
 
 parseBoolean :: Parser SExpr
 parseBoolean = do
-    char '#'
-    val <- oneOf "tf"
-    spaces
-    return $ SBool (val == 't')
+    _ <- char '#'
+    b <- oneOf "tf"
+    return $ SBool (b == 't')
+
+parseString :: Parser SExpr
+parseString = do
+  char '"'
+  content <- many (noneOf "\"")
+  char '"'
+  return $ SString content
 
 parseSymbol :: Parser SExpr
-parseSymbol = do
-    s <- (try (reserved "define" >> return "define")
-      <|> try (reserved "lambda" >> return "lambda")
-      <|> try (reserved "if" >> return "if")
-      <|> symbol)
-    return $ SSymbol s
+parseSymbol = SSymbol <$> (Tok.lexeme lexer $ many1 symbolChar)
+
+symbolChar :: Parser Char
+symbolChar = symbolStart <|> symbolLetter
+
+parseQuote :: Parser SExpr
+parseQuote = do
+  char '\''
+  expr <- parseSExpr
+  return $ SList [SSymbol "quote", expr]
+
+parseSExpr :: Parser SExpr
+parseSExpr = Tok.whiteSpace lexer *> (parseQuote <|> parseAtom <|> parseSList)
+
+parseAtom :: Parser SExpr
+parseAtom = try parseNumber
+         <|> try parseBoolean
+         <|> try parseString
+         <|> parseSymbol
 
 parseSList :: Parser SExpr
 parseSList = parens $ do
-    contents <- many parseSExpr
-    return $ SList contents
+    exprs <- many parseSExpr
+    return $ case exprs of
+        [] -> SList []
+        (SSymbol "quote" : rest) -> SList (SSymbol "quote" : rest)
+        xs -> SList xs
 
+-- Top-level parsers
 parseExpr :: String -> Either ParseError SExpr
-parseExpr = parse (parseSExpr <* eof) ""
+parseExpr = parse (Tok.whiteSpace lexer *> parseSExpr <* eof) ""
 
 parseProgram :: String -> Either ParseError [SExpr]
-parseProgram = parse (many parseSExpr <* eof) ""
+parseProgram = parse (Tok.whiteSpace lexer *> many parseSExpr <* eof) ""
 
 sexprToExpr :: SExpr -> Either String Expr
 sexprToExpr (SInt n) = Right $ Number n
 sexprToExpr (SBool b) = Right $ Boolean b
+sexprToExpr (SString s) = Right $ StringLiteral s
 sexprToExpr (SSymbol s) = Right $ Symbol s
-sexprToExpr (SList []) = Left "Empty list is not a valid expression"
+sexprToExpr (SList []) = Right $ List []
+sexprToExpr (SList [SSymbol "quote", expr]) = case expr of
+    SList xs -> do
+        quotedExprs <- mapM sexprToExpr xs
+        Right $ QuotedList quotedExprs
+    _ -> Quote <$> sexprToExpr expr
 sexprToExpr (SList (SSymbol "define" : rest)) = case rest of
     [SSymbol var, val] -> Define var <$> sexprToExpr val
+    [SList (SSymbol funcName : params), body] -> do
+        paramNames <- mapM extractSymbol params
+        bodyExpr <- sexprToExpr body
+        Right $ Define funcName (Lambda paramNames bodyExpr)
     _ -> Left "Invalid define syntax"
 sexprToExpr (SList (SSymbol "if" : rest)) = case rest of
     [cond, thenExpr, elseExpr] -> do
@@ -87,10 +117,12 @@ sexprToExpr (SList (SSymbol "lambda" : SList params : body : [])) = do
     paramNames <- mapM extractSymbol params
     bodyExpr <- sexprToExpr body
     Right $ Lambda paramNames bodyExpr
-sexprToExpr (SList (func : args)) = do
-    funcExpr <- sexprToExpr func
-    argExprs <- mapM sexprToExpr args
-    Right $ Call funcExpr argExprs
+sexprToExpr (SList exprs) = do
+    exprList <- mapM sexprToExpr exprs
+    case exprList of
+        [] -> Left "Empty list is not a valid expression"
+        (func : args) -> Right $ Call func args
+sexprToExpr _ = Left "Invalid expression"
 
 extractSymbol :: SExpr -> Either String String
 extractSymbol (SSymbol s) = Right s

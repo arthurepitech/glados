@@ -9,6 +9,5 @@ clean:
 fclean: clean
 	rm -f $(NAME)
 	rm -rf .stack-work
-	
 
 re: fclean all

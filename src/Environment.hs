@@ -7,18 +7,21 @@ import Data.IORef
 import qualified Data.Map as Map
 
 emptyEnv :: [(String, Value)] -> IO Env
-emptyEnv primitives = newIORef $ Map.fromList primitives
+emptyEnv primitives = do
+    env <- newIORef Map.empty
+    modifyIORef env (Map.union (Map.fromList primitives))
+    return env
 
 lookupVar :: String -> Eval Value
 lookupVar var = do
-  env <- ask
-  envMap <- liftIO $ readIORef env
-  case Map.lookup var envMap of
-    Just val -> return val
-    Nothing -> throwError $ "Unbound variable: " ++ var
+    env <- ask
+    envMap <- liftIO $ readIORef env
+    case Map.lookup var envMap of
+        Just val -> return val
+        Nothing -> throwError $ "Unbound variable: " ++ var
 
 defineVar :: String -> Value -> Eval Value
 defineVar var val = do
-  env <- ask
-  liftIO $ modifyIORef env (Map.insert var val)
-  return val
+    env <- ask
+    liftIO $ modifyIORef env (Map.insert var val)
+    return val

@@ -5,33 +5,60 @@ import Environment
 import Control.Monad.Except
 import Control.Monad.Reader
 import qualified Data.Map as Map
-import Data.IORef (newIORef, readIORef)
+import Data.IORef (newIORef, readIORef, modifyIORef)
 import Builtins (primitives)
 import System.IO
 import System.Exit
 
 eval :: Expr -> Eval Value
-eval (Number n) = return $ IntVal n
-eval (Boolean b) = return $ BoolVal b
-eval (Symbol s) = lookupVar s
-eval (Define var expr) = do
-  val <- eval expr
-  defineVar var val
-  return val
-eval (If cond thenExpr elseExpr) = do
-  condVal <- eval cond
-  case condVal of
-    BoolVal True -> eval thenExpr
-    BoolVal False -> eval elseExpr
-    _ -> throwError "Condition must be a boolean"
-eval (Lambda params body) = do
-  env <- ask
-  return $ FuncVal params body env
-eval (Call funcExpr args) = do
-  funcVal <- eval funcExpr
-  argVals <- mapM eval args
-  apply funcVal argVals
-eval _ = throwError "Unsupported expression"
+eval (Quote expr) = evalQuote expr
+eval (QuotedList exprs) = do
+    vals <- mapM evalQuote exprs
+    return $ ListVal vals
+eval expr = case expr of
+    List [] -> return $ ListVal []
+    List (Symbol "quote" : [x]) -> evalQuote x
+    _ -> eval' expr
+
+eval' :: Expr -> Eval Value
+eval' (Number n) = return $ IntVal n
+eval' (Boolean b) = return $ BoolVal b
+eval' (StringLiteral s) = return $ StringVal s
+eval' (Symbol s) = lookupVar s
+eval' (List exprs) = do
+    vals <- mapM eval exprs
+    return $ ListVal vals
+eval' (Define var expr) = do
+    val <- eval expr
+    _ <- defineVar var val
+    return val
+eval' (If cond thenExpr elseExpr) = do
+    condVal <- eval cond
+    case condVal of
+        BoolVal True -> eval thenExpr
+        BoolVal False -> eval elseExpr
+        _ -> throwError "Condition must be a boolean"
+eval' (Lambda params body) = do
+    env <- ask
+    return $ FuncVal params body env
+eval' (Call funcExpr args) = do
+    funcVal <- eval funcExpr
+    argVals <- mapM eval args
+    apply funcVal argVals
+eval' _ = throwError "Unsupported expression"
+
+evalQuote :: Expr -> Eval Value
+evalQuote (Number n) = return $ IntVal n
+evalQuote (Boolean b) = return $ BoolVal b
+evalQuote (StringLiteral s) = return $ StringVal s
+evalQuote (Symbol s) = return $ SymbolVal s
+evalQuote (List exprs) = do
+    vals <- mapM evalQuote exprs
+    return $ ListVal vals
+evalQuote (QuotedList exprs) = do
+    vals <- mapM evalQuote exprs
+    return $ ListVal vals
+evalQuote _ = throwError "Expression non supportée dans quote"
 
 runProgram :: [Expr] -> IO ()
 runProgram exprs = do
@@ -44,7 +71,7 @@ runProgram exprs = do
     Right _ -> return ()
 
 evalProgram :: [Expr] -> Eval Value
-evalProgram [] = return $ BoolVal True
+evalProgram [] = return NullVal
 evalProgram [expr] = do
     val <- eval expr
     liftIO $ print val
@@ -56,13 +83,14 @@ evalProgram (expr:exprs) = do
 
 apply :: Value -> [Value] -> Eval Value
 apply (PrimFunc f) args = f args
-apply (FuncVal params body closure) args =
-  if length params /= length args
-    then throwError "Wrong number of arguments"
-    else do
-      envMap <- liftIO $ readIORef closure
-      env <- liftIO $ newIORef envMap
-      local (const env) $ do
-        zipWithM_ defineVar params args
-        eval body
+apply (FuncVal params body closureEnv) args = do
+    if length params /= length args
+        then throwError "Wrong number of arguments"
+        else do
+            newEnv <- liftIO $ newIORef Map.empty
+            parentEnv <- liftIO $ readIORef closureEnv
+            liftIO $ modifyIORef newEnv (Map.union parentEnv)
+            local (const newEnv) $ do
+                zipWithM_ defineVar params args
+                eval body
 apply _ _ = throwError "Not a function"
