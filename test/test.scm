@@ -1,0 +1,5 @@
+(define x 42)
+(+ x 10)
+(if (< x 50) #t #f)
+(define add (lambda (a b) (+ a b)))
+(add 3 4)

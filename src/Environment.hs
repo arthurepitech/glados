@@ -1,0 +1,24 @@
+module Environment (Env, emptyEnv, lookupVar, defineVar) where
+
+import Types
+import Control.Monad.Except
+import Control.Monad.Reader
+import Data.IORef
+import qualified Data.Map as Map
+
+emptyEnv :: [(String, Value)] -> IO Env
+emptyEnv primitives = newIORef $ Map.fromList primitives
+
+lookupVar :: String -> Eval Value
+lookupVar var = do
+  env <- ask
+  envMap <- liftIO $ readIORef env
+  case Map.lookup var envMap of
+    Just val -> return val
+    Nothing -> throwError $ "Unbound variable: " ++ var
+
+defineVar :: String -> Value -> Eval Value
+defineVar var val = do
+  env <- ask
+  liftIO $ modifyIORef env (Map.insert var val)
+  return val
