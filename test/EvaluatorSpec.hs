@@ -8,7 +8,7 @@ import Control.Monad.Except
 import Builtins (primitives)
 import Environment (emptyEnv)
 
-runEval :: Eval Value -> IO (Either String Value)
+runEval :: Eval Value -> IO (Either TypeError Value)
 runEval eval = do
     env <- emptyEnv primitives
     runExceptT $ runReaderT eval env
