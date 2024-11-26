@@ -94,3 +94,10 @@ apply (FuncVal params body closureEnv) args = do
                 zipWithM_ defineVar params args
                 eval body
 apply _ _ = throwError "Not a function"
+
+evalQuoted :: SExpr -> Eval Value
+evalQuoted sexpr = case sexpr of
+    SList exprs -> ListVal <$> mapM evalQuoted exprs
+    SInt n -> return $ IntVal n
+    SBool b -> return $ BoolVal b
+    SSymbol s -> return $ SymbolVal s
