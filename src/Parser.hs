@@ -25,6 +25,9 @@ symbolStart = letter <|> oneOf "+-*/<=>?!_#$%&~^"
 symbolLetter :: Parser Char
 symbolLetter = alphaNum <|> oneOf "+-*/<=>?!_#$%&~^"
 
+reservedOp :: String -> Parser ()
+reservedOp = Tok.reservedOp lexer
+
 parens :: Parser a -> Parser a
 parens = Tok.parens lexer
 
@@ -127,3 +130,27 @@ sexprToExpr _ = Left "Invalid expression"
 extractSymbol :: SExpr -> Either String String
 extractSymbol (SSymbol s) = Right s
 extractSymbol _ = Left "Expected symbol"
+
+parseOperator :: Parser SExpr
+parseOperator = do
+    op <- (try (reservedOp "+" >> return "+")
+       <|> try (reservedOp "-" >> return "-")
+       <|> try (reservedOp "*" >> return "*")
+       <|> try (reservedOp "div" >> return "div")
+       <|> try (reservedOp "mod" >> return "mod")
+       <|> try (reservedOp "<" >> return "<")
+       <|> try (reservedOp "eq?" >> return "eq?")
+       <|> try (reserved "car" >> return "car")
+       <|> try (reserved "cdr" >> return "cdr")
+       <|> try (reserved "cons" >> return "cons")
+       <|> try (reserved "null?" >> return "null?")
+       <|> try (reserved "append" >> return "append")
+       <|> try (reserved "length" >> return "length"))
+    return $ SSymbol op
+
+parseString :: Parser SExpr
+parseString = do
+    char '"'
+    s <- many (noneOf "\"")
+    char '"'
+    return $ SSymbol s

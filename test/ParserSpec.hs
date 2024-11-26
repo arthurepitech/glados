@@ -38,6 +38,42 @@ spec = do
         Right (SList [SSymbol "quote", 
               SList [SInt 1, SInt 2, SInt 3]])
 
+    it "parses quoted expressions" $ do
+      parseExpr "'(1 2 3)" `shouldBe`
+        Right (SList [SSymbol "quote", 
+              SList [SInt 1, SInt 2, SInt 3]])
+      
+      parseExpr "'(1 \"hello\" #t 42)" `shouldBe`
+        Right (SList [SSymbol "quote",
+              SList [SInt 1, SSymbol "hello", SBool True, SInt 42]])
+
+      parseExpr "'()" `shouldBe`
+        Right (SList [SSymbol "quote", SList []])
+
+    it "parses list operations" $ do
+      parseExpr "(cons 1 '())" `shouldBe` 
+        Right (SList [SSymbol "cons", SInt 1, 
+              SList [SSymbol "quote", SList []]])
+              
+      parseExpr "(car '(1 2 3))" `shouldBe`
+        Right (SList [SSymbol "car", 
+              SList [SSymbol "quote", 
+                    SList [SInt 1, SInt 2, SInt 3]]])
+                    
+      parseExpr "(null? '())" `shouldBe`
+        Right (SList [SSymbol "null?", 
+              SList [SSymbol "quote", SList []]])
+
+      parseExpr "(append '(1 2) '(3 4))" `shouldBe`
+        Right (SList [SSymbol "append",
+              SList [SSymbol "quote", SList [SInt 1, SInt 2]],
+              SList [SSymbol "quote", SList [SInt 3, SInt 4]]])
+
+      parseExpr "(length '(1 2 3))" `shouldBe`
+        Right (SList [SSymbol "length",
+              SList [SSymbol "quote", 
+                    SList [SInt 1, SInt 2, SInt 3]]])
+
   describe "Parser.parseProgram" $ do
     it "parses empty program" $ do
       parseProgram "" `shouldBe` Right []
