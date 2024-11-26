@@ -32,7 +32,26 @@ jobs:
         stack build --haddock --haddock-deps
         mkdir -p docs
         cp -r $(stack path --local-doc-root)/* docs/
-        echo "<meta http-equiv=\"refresh\" content=\"0; url=./HAL/index.html\">" > docs/index.html
+        cat > docs/index.html << 'EOF'
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <title>HAL Documentation</title>
+            <meta charset="utf-8">
+        </head>
+        <body>
+            <h1>HAL Documentation</h1>
+            <ul>
+                <li><a href="./hal/index.html">API Documentation</a></li>
+                <li><a href="./test/index.html">Test Documentation</a></li>
+            </ul>
+        </body>
+        </html>
+        EOF'
+
+    - name: List Documentation Files
+      run: |
+        ls -R docs/
 
     - name: Archive Documentation
       uses: actions/upload-artifact@v4
