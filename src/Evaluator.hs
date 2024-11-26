@@ -14,16 +14,14 @@ eval :: Expr -> Eval Value
 eval (Number n) = return $ IntVal n
 eval (Boolean b) = return $ BoolVal b
 eval (Symbol s) = lookupVar s
+eval (List exprs) = do
+    evaluatedExprs <- mapM eval exprs
+    return $ ListVal evaluatedExprs
+eval (Quote expr) = evalQuoted expr
 eval (Define var expr) = do
   val <- eval expr
   defineVar var val
   return val
-eval (If cond thenExpr elseExpr) = do
-  condVal <- eval cond
-  case condVal of
-    BoolVal True -> eval thenExpr
-    BoolVal False -> eval elseExpr
-    _ -> throwError "Condition must be a boolean"
 eval (Lambda params body) = do
   env <- ask
   return $ FuncVal params body env
@@ -31,6 +29,11 @@ eval (Call funcExpr args) = do
   funcVal <- eval funcExpr
   argVals <- mapM eval args
   apply funcVal argVals
+eval (If cond thenExpr elseExpr) = do
+    condVal <- eval cond
+    case condVal of
+        BoolVal False -> eval elseExpr
+        _ -> eval thenExpr
 eval _ = throwError "Unsupported expression"
 
 runProgram :: [Expr] -> IO ()
@@ -66,3 +69,10 @@ apply (FuncVal params body closure) args =
         zipWithM_ defineVar params args
         eval body
 apply _ _ = throwError "Not a function"
+
+evalQuoted :: SExpr -> Eval Value
+evalQuoted sexpr = case sexpr of
+    SList exprs -> ListVal <$> mapM evalQuoted exprs
+    SInt n -> return $ IntVal n
+    SBool b -> return $ BoolVal b
+    SSymbol s -> return $ SymbolVal s

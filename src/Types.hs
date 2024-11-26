@@ -17,6 +17,7 @@ data Expr
   | Boolean Bool
   | Symbol String
   | List [Expr]
+  | Quote SExpr
   | Define String Expr
   | Lambda [String] Expr
   | If Expr Expr Expr
@@ -26,8 +27,10 @@ data Expr
 data Value
   = IntVal Integer
   | BoolVal Bool
+  | SymbolVal String
   | FuncVal [String] Expr Env
   | PrimFunc ([Value] -> Eval Value)
+  | ListVal [Value]
 
 type Env = IORef (Map.Map String Value)
 type Eval a = ReaderT Env (ExceptT String IO) a
@@ -37,3 +40,13 @@ instance Show Value where
   show (BoolVal b) = if b then "#t" else "#f"
   show (FuncVal _ _ _) = "<function>"
   show (PrimFunc _) = "<primitive>"
+  show (ListVal xs) = "(" ++ unwords (map show xs) ++ ")"
+
+instance Eq Value where
+  (IntVal x) == (IntVal y) = x == y
+  (BoolVal x) == (BoolVal y) = x == y
+  (SymbolVal x) == (SymbolVal y) = x == y
+  (ListVal xs) == (ListVal ys) = xs == ys
+  (FuncVal ps1 b1 _) == (FuncVal ps2 b2 _) = ps1 == ps2 && b1 == b2
+  (PrimFunc _) == (PrimFunc _) = False
+  _ == _ = False

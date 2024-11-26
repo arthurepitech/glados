@@ -46,6 +46,16 @@ spec = do
     it "evaluates function calls" $ do
       let program = do
             func <- eval (Lambda ["x"] (Call (Symbol "+") [Symbol "x", Number 1]))
-            eval (Call func [Number 2])
+            case func of
+              FuncVal params body closure -> 
+                eval (Call (Lambda params body) [Number 2])
+              _ -> throwError "Expected a function value"
       result <- runEval program
       result `shouldBe` Right (IntVal 3)
+
+    it "evaluates list operations" $ do
+      let program = do
+            list1 <- eval (Call (Symbol "cons") [Number 1, List []])
+            eval (Call (Symbol "cons") [Number 2, List [Number 1]])
+      result <- runEval program
+      result `shouldBe` Right (ListVal [IntVal 2, IntVal 1])

@@ -5,12 +5,12 @@ import Types
 import Environment
 import Control.Monad.Reader
 import Control.Monad.Except
-import Data.IORef
-import qualified Data.Map as Map
+import Control.Monad (void)
+import Builtins (primitives)
 
 runEnvTest :: Eval a -> IO (Either String a)
 runEnvTest eval = do
-    env <- newIORef Map.empty
+    env <- emptyEnv primitives
     runExceptT $ runReaderT eval env
 
 spec :: Spec
@@ -18,7 +18,7 @@ spec = do
   describe "Environment" $ do
     it "defines and looks up variables" $ do
       result <- runEnvTest $ do
-        defineVar "x" (IntVal 42)
+        _ <- defineVar "x" (IntVal 42)
         lookupVar "x"
       result `shouldBe` Right (IntVal 42)
 
