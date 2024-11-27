@@ -39,3 +39,13 @@ Thumbs.db
 cabal.sandbox.config
 .cabal-sandbox/
 stack.yaml.lock
+
+# Docker
+Dockerfile
+docker-compose.yml
+
+# Docker images
+*.tar
+*.tar.gz
+*.tar.xz
+*.tar.bz2
