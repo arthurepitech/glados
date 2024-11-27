@@ -44,13 +44,12 @@ parseBoolean = do
     _ <- char '#'
     b <- oneOf "tf"
     return $ SBool (b == 't')
-
 parseString :: Parser SExpr
 parseString = do
-  char '"'
-  content <- many (noneOf "\"")
-  char '"'
-  return $ SString content
+    _ <- char '"'
+    content <- many (noneOf "\"")
+    _ <- char '"'
+    return $ SString content
 
 parseSymbol :: Parser SExpr
 parseSymbol = SSymbol <$> Tok.lexeme lexer (many1 symbolChar)
@@ -60,9 +59,9 @@ symbolChar = symbolStart <|> symbolLetter
 
 parseQuote :: Parser SExpr
 parseQuote = do
-  char '\''
-  expr <- parseSExpr
-  return $ SList [SSymbol "quote", expr]
+    _ <- char '\''
+    expr <- parseSExpr
+    return $ SList [SSymbol "quote", expr]
 
 parseSExpr :: Parser SExpr
 parseSExpr = Tok.whiteSpace lexer *> (parseQuote <|> parseAtom <|> parseSList)
@@ -122,7 +121,6 @@ sexprToExpr (SList exprs) = do
     case exprList of
         []            -> Left "Empty list is not a valid expression"
         (func : args) -> Right $ Call func args
-sexprToExpr _ = Left "Invalid expression"
 
 extractSymbol :: SExpr -> Either String String
 extractSymbol (SSymbol s) = Right s
