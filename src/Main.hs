@@ -6,11 +6,9 @@ import           Control.Monad.Reader
 import           Environment          (emptyEnv)
 import           Evaluator            (evalProgram)
 import           Parser               (parseProgram, sexprToExpr)
-import           System.Environment   (getArgs)
 import           System.Exit          (ExitCode (..), exitWith)
 import           System.IO
 import           Types
-
 handleError :: TypeError -> String
 handleError (TypeMismatch expected got) =
     "Type error: expected " ++ expected ++ " but got " ++ got
@@ -24,6 +22,10 @@ handleError EmptyList =
     "Error: operation on empty list"
 handleError (NotAFunction t) =
     "Error: expected function but got " ++ t
+handleError (InvalidExpression msg) =
+    "Invalid expression: " ++ msg
+handleError (Default msg) =
+    "Error: " ++ msg
 
 main :: IO ()
 main = do
