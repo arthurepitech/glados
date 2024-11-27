@@ -47,26 +47,23 @@ numericSub _ = throwError $ InvalidArguments "Invalid arguments to -"
 
 numericMul :: [Value] -> Eval Value
 numericMul = foldNumericOp (*) 1
-
 numericDiv :: [Value] -> Eval Value
-numericDiv [] = throwError $ InvalidArguments "Invalid arguments to div"
-numericDiv [IntVal x] = throwError $ InvalidArguments "Wrong number of arguments"
-numericDiv (IntVal x : IntVal y : rest) =
-    if y == 0
-        then throwError DivisionByZero
-        else foldNumericOp div x (IntVal y : rest)
-numericDiv _ = throwError $ InvalidArguments "Invalid arguments to div"
+numericDiv [IntVal _, IntVal 0] = throwError DivisionByZero
+numericDiv [IntVal x, IntVal y] = return $ IntVal (x `div` y)
+numericDiv [IntVal _] = throwError $ InvalidArguments "Wrong number of arguments"
+numericDiv [x, y] = throwError $ TypeMismatch "Integer" (if getType x /= "Integer" then getType x else getType y)
+numericDiv _ = throwError $ InvalidArguments "Wrong number of arguments"
 
 numericMod :: [Value] -> Eval Value
 numericMod [IntVal x, IntVal y]
     | y == 0 = throwError DivisionByZero
     | x < 0 = throwError $ InvalidArguments "Negative modulo not allowed"
     | otherwise = return $ IntVal (x `mod` y)
-numericMod [x, y] = throwError $ TypeMismatch "Integer" (getType y)
-numericMod _ = throwError $ InvalidArguments "Invalid arguments to mod"
+numericMod [x, y] = throwError $ TypeMismatch "Integer" (if getType x /= "Integer" then getType x else getType y)
+numericMod _ = throwError $ InvalidArguments "Wrong number of arguments"
 
 foldNumericOp :: (Integer -> Integer -> Integer) -> Integer -> [Value] -> Eval Value
-foldNumericOp op acc [] = return $ IntVal acc
+foldNumericOp _ acc [] = return $ IntVal acc
 foldNumericOp op acc (IntVal x : xs) = foldNumericOp op (acc `op` x) xs
 foldNumericOp _ _ (v : _) = throwError $ TypeMismatch "Integer" (getType v)
 
