@@ -1,49 +1,6 @@
 module Main where
 
-import           Builtins             (primitives)
-import           Control.Monad.Except
-import           Control.Monad.Reader
-import           Environment          (emptyEnv)
-import           Evaluator            (evalProgram)
-import           Parser               (parseProgram, sexprToExpr)
-import           System.Exit          (ExitCode (..), exitWith)
-import           System.IO
-import           Types
-handleError :: TypeError -> String
-handleError (TypeMismatch expected got) =
-    "Type error: expected " ++ expected ++ " but got " ++ got
-handleError (UnboundVariable var) =
-    "Unbound variable: " ++ var
-handleError (InvalidArguments msg) =
-    "Invalid arguments: " ++ msg
-handleError DivisionByZero =
-    "Error: division by zero"
-handleError EmptyList =
-    "Error: operation on empty list"
-handleError (NotAFunction t) =
-    "Error: expected function but got " ++ t
-handleError (InvalidExpression msg) =
-    "Invalid expression: " ++ msg
-handleError (Default msg) =
-    "Error: " ++ msg
+import Interpreter.Main (main)
 
 main :: IO ()
-main = do
-    input <- getContents
-    case parseProgram input of
-        Left err -> do
-            hPutStrLn stderr $ "Syntax error: " ++ show err
-            exitWith (ExitFailure 84)
-        Right sexprs -> do
-            case mapM sexprToExpr sexprs of
-                Left err -> do
-                    hPutStrLn stderr $ "Conversion error: " ++ err
-                    exitWith (ExitFailure 84)
-                Right exprs -> do
-                    env <- emptyEnv primitives
-                    result <- runExceptT $ runReaderT (evalProgram exprs) env
-                    case result of
-                        Left err -> do
-                            hPutStrLn stderr $ handleError err
-                            exitWith (ExitFailure 84)
-                        Right _ -> return ()
+main = Interpreter.Main.main 

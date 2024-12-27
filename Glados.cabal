@@ -6,29 +6,18 @@ cabal-version: 1.12
 
 name:           Glados
 version:        0.1.0.0
-description:    Please see the README on GitHub
-homepage:       https://github.com/arthurepitech/Glados#readme
-bug-reports:    https://github.com/arthurepitech/Glados/issues
-author:         Arthur Dos Santos
-maintainer:     arthur.dos.santos@epitech.eu
-copyright:      2024 Arthur Dos Santos
-license:        BSD3
 build-type:     Simple
-
-source-repository head
-  type: git
-  location: https://github.com/arthurepitech/Glados
 
 library
   exposed-modules:
-      Builtins
-      Environment
-      Evaluator
-      Main
-      Parser
-      Types
+      Common.Types
+      Interpreter.Parser
+      Interpreter.Environment
+      Interpreter.Evaluator
+      Interpreter.Builtins
+      Interpreter.Main
   other-modules:
-      Paths_Glados
+      Common.Utils
   hs-source-dirs:
       src
   build-depends:
@@ -39,18 +28,19 @@ library
     , transformers
   default-language: Haskell2010
 
-executable Glados
+executable glados-interpreter
   main-is: Main.hs
   other-modules:
-      Builtins
-      Environment
-      Evaluator
-      Parser
-      Types
-      Paths_Glados
+      Common.Types
+      Common.Utils
+      Interpreter.Parser
+      Interpreter.Environment
+      Interpreter.Evaluator
+      Interpreter.Builtins
+      Interpreter.Main
   hs-source-dirs:
       src
-  ghc-options: -Wall
+  ghc-options: -Wall -O2
   build-depends:
       Glados
     , base >=4.7 && <5
@@ -71,7 +61,7 @@ test-suite Glados-test
       Paths_Glados
   hs-source-dirs:
       test
-  ghc-options: -Wall -threaded -rtsopts -with-rtsopts=-N
+  ghc-options: -Wall -threaded
   build-depends:
       Glados
     , QuickCheck

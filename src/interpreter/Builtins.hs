@@ -1,7 +1,7 @@
-module Builtins (primitives) where
+module Interpreter.Builtins where
 
+import           Common.Types
 import           Control.Monad.Except
-import           Types
 
 primitives :: [(String, Value)]
 primitives =

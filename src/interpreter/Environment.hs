@@ -1,10 +1,10 @@
-module Environment (Env, emptyEnv, lookupVar, defineVar) where
+module Interpreter.Environment where
 
+import           Common.Types
 import           Control.Monad.Except
 import           Control.Monad.Reader
 import           Data.IORef
 import qualified Data.Map             as Map
-import           Types
 
 emptyEnv :: [(String, Value)] -> IO Env
 emptyEnv primitives = do
