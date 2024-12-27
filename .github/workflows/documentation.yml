@@ -17,14 +17,15 @@ jobs:
         sudo apt install -y ghc
         curl -sSL https://get.haskellstack.org/ | sh
 
-    - name: Setup Stack and Build Project
+    - name: Setup Stack and Project Structure
       run: |
         stack setup --install-ghc
         mkdir -p docs
-        # Vérifier la structure des modules
-        find src -type f -name "*.hs"
-        # Créer un lien symbolique pour la compatibilité des modules
+        # Créer le lien symbolique pour Common
         cd src && ln -s common Common && cd ..
+        # Vérifier la structure
+        ls -la src/
+        find src -type f -name "*.hs"
 
     - name: Build Documentation
       run: |
@@ -54,3 +55,9 @@ jobs:
       with:
         github_token: ${{ secrets.GITHUB_TOKEN }}
         publish_dir: ./docs
+
+    - name: Clean Up
+      if: always()
+      run: |
+        make fclean
+        rm -f src/Common
