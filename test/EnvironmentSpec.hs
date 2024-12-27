@@ -1,11 +1,11 @@
 module EnvironmentSpec (spec) where
 
-import           Builtins             (primitives)
+import           Common.Types
 import           Control.Monad.Except
 import           Control.Monad.Reader
-import           Environment
+import           Interpreter.Builtins     (primitives)
+import           Interpreter.Environment
 import           Test.Hspec
-import           Types
 
 runEnvTest :: Eval a -> IO (Either TypeError a)
 runEnvTest eval = do
