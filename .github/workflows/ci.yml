@@ -20,9 +20,7 @@ jobs:
     - name: Setup Stack and Project Structure
       run: |
         stack setup --install-ghc
-        # Créer le lien symbolique pour Common
-        cd src && ln -s common Common && cd ..
-        # Vérifier la structure
+
         ls -la src/
         find src -type f -name "*.hs"
 
@@ -36,5 +34,3 @@ jobs:
       if: always()
       run: |
         make fclean
-        # Nettoyer le lien symbolique si nécessaire
-        rm -f src/Common
