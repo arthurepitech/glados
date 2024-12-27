@@ -3,10 +3,10 @@ module Interpreter.Main where
 import           Common.Types
 import           Control.Monad.Except    (runExceptT)
 import           Control.Monad.Reader    (runReaderT)
-import           Interpreter.Builtins     (primitives)
-import           Interpreter.Environment  (emptyEnv)
-import           Interpreter.Evaluator    (evalProgram)
-import           Interpreter.Parser       (parseProgram, sexprToExpr)
+import           Interpreter.Builtins    (primitives)
+import           Interpreter.Environment (emptyEnv)
+import           Interpreter.Evaluator   (evalProgram)
+import           Interpreter.Parser      (parseProgram, sexprToExpr)
 import           System.Exit             (ExitCode (..), exitWith)
 import           System.IO
 
