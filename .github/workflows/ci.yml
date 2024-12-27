@@ -11,22 +11,11 @@ jobs:
     steps:
     - uses: actions/checkout@v3
 
-    - name: Install GHC and Stack
-      uses: haskell-actions/setup@v2
-      with:
-        ghc-version: '9.4.8'
-        enable-stack: true
-        stack-version: 'latest'
-
-    - name: Cache Stack
-      uses: actions/cache@v3
-      with:
-        path: |
-          ~/.stack
-          .stack-work
-        key: ${{ runner.os }}-stack-${{ hashFiles('stack.yaml', 'package.yaml') }}
-        restore-keys: |
-          ${{ runner.os }}-stack-
+    - name: Setup GHC and Stack
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y haskell-stack
+        stack setup --resolver lts-21.25 # Pour GHC 9.4.8
 
     - name: Build
       run: make
