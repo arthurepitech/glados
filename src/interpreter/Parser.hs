@@ -1,10 +1,10 @@
-module Parser (parseExpr, parseProgram, sexprToExpr) where
+module Interpreter.Parser where
 
+import           Common.Types
 import           Text.Parsec
 import           Text.Parsec.Language (emptyDef)
 import           Text.Parsec.String   (Parser)
 import qualified Text.Parsec.Token    as Tok
-import           Types
 
 lexer :: Tok.TokenParser ()
 lexer = Tok.makeTokenParser style
