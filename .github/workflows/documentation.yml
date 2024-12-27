@@ -11,17 +11,32 @@ jobs:
     steps:
     - uses: actions/checkout@v3
 
-    - name: Setup GHC and Stack
+    - name: Install GHC and Stack
       run: |
-        sudo apt-get update
-        sudo apt-get install -y haskell-stack
-        stack setup --resolver lts-21.25
+        sudo apt update
+        sudo apt install -y ghc
+        curl -sSL https://get.haskellstack.org/ | sh
 
     - name: Build Documentation
       run: |
         stack build --haddock --haddock-deps
         mkdir -p docs
         cp -r $(stack path --local-doc-root)/* docs/
+        cat > docs/index.html << 'EOF'
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <title>Glados Documentation</title>
+            <meta charset="utf-8">
+        </head>
+        <body>
+            <h1>Glados Documentation</h1>
+            <ul>
+                <li><a href="./Glados-0.1.0.0/index.html">API Documentation</a></li>
+            </ul>
+        </body>
+        </html>
+        EOF'
 
     - name: Deploy to GitHub Pages
       uses: peaceiris/actions-gh-pages@v3

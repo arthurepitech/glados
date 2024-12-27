@@ -11,16 +11,10 @@ jobs:
     steps:
     - uses: actions/checkout@v3
 
-    - name: Setup GHC and Stack
-      run: |
-        sudo apt-get update
-        sudo apt-get install -y haskell-stack
-        stack setup --resolver lts-21.25
-
     - name: Install Linters
       run: |
-        cabal update
-        cabal install hlint stylish-haskell
+        sudo apt update
+        sudo apt install -y hlint stylish-haskell
 
     - name: Run HLint
       run: |
