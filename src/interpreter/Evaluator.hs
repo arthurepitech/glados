@@ -1,14 +1,14 @@
-module Evaluator (eval, evalProgram, runProgram) where
+module Interpreter.Evaluator where
 
-import           Builtins             (primitives)
+import           Common.Types
+import           Interpreter.Builtins     (primitives)
+import           Interpreter.Environment
 import           Control.Monad.Except
 import           Control.Monad.Reader
 import           Data.IORef           (modifyIORef, newIORef, readIORef)
 import qualified Data.Map             as Map
-import           Environment
 import           System.Exit
 import           System.IO
-import           Types
 
 eval :: Expr -> Eval Value
 eval (Quote expr) = evalQuote expr

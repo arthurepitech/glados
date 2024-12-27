@@ -1,16 +1,27 @@
-NAME = glados
+INTERPRETER = glados-interpreter
+COMPILER = glados-compiler
+VM = glados-vm
 
-all:
-	stack build --copy-bins --local-bin-path .
+all: $(INTERPRETER) 
+
+$(INTERPRETER):
+	stack build --copy-bins --local-bin-path . Glados:glados-interpreter
+
+$(COMPILER):
+	stack build --copy-bins --local-bin-path . Glados:glados-compiler
+
+$(VM):
+	stack build --copy-bins --local-bin-path . Glados:glados-vm
 
 clean:
 	stack clean
 
 fclean: clean
-	rm -f $(NAME)
-	rm -f src/Main
+	rm -f $(INTERPRETER)
+	rm -f $(COMPILER)
+	rm -f $(VM)
 	rm -rf .stack-work
-	rm -rf docs
-	rm -f Glados
 
 re: fclean all
+
+.PHONY: all clean fclean re

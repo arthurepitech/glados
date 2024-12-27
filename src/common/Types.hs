@@ -1,4 +1,4 @@
-module Types where
+module Common.Types where
 
 import           Control.Monad.Except
 import           Control.Monad.Reader
