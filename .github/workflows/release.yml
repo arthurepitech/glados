@@ -2,24 +2,34 @@ name: Release
 
 on:
   push:
-    tags:
-      - 'v*'
+    branches:
+      - '*'
 
 jobs:
   release:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
 
     steps:
     - uses: actions/checkout@v3
 
+    - name: Install GHC and Stack
+      uses: haskell-actions/setup@v2
+      with:
+        ghc-version: '9.4.8'
+        enable-stack: true
+        stack-version: 'latest'
+
     - name: Build Binary
       run: |
-        stack build --copy-bins
+        make
+        mkdir -p dist
+        cp glados-interpreter dist/
 
     - name: Create Release
-      uses: marvinpinto/action-automatic-releases@latest
+      uses: softprops/action-gh-release@v1
       with:
-        repo_token: ${{ secrets.GITHUB_TOKEN }}
+        files: dist/*
+        draft: false
         prerelease: false
-        files: |
-          ~/.local/bin/glados
