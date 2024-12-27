@@ -7,20 +7,33 @@ on:
 jobs:
   lint:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
 
     steps:
     - uses: actions/checkout@v3
+      with:
+        fetch-depth: 0
 
     - name: Install Linters
       run: |
         sudo apt update
         sudo apt install -y hlint stylish-haskell
 
+    - name: Configure Git
+      run: |
+        git config --global user.name 'Workflow Lint'
+        git config --global user.email 'workflow@lint.com'
+
     - name: Run HLint
       run: |
         hlint . --ignore="Use record patterns" --ignore="Use asks"
 
-    - name: Check Style
+    - name: Run Stylish-Haskell and Commit Changes
       run: |
         find . -name "*.hs" -not -path "./.stack-work/*" -exec stylish-haskell -i {} \;
-        git diff --exit-code
+        if [[ -n $(git status --porcelain) ]]; then
+          git add .
+          git commit -m "style: Apply stylish-haskell formatting"
+          git push
+        fi
