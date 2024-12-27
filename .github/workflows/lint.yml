@@ -13,10 +13,17 @@ jobs:
     steps:
     - uses: actions/checkout@v3
 
+    - name: Install GHC and Stack
+      uses: haskell-actions/setup@v2
+      with:
+        ghc-version: '9.4.8'
+        enable-stack: true
+        stack-version: 'latest'
+
     - name: Install Linters
       run: |
-        sudo apt update
-        sudo apt install -y hlint stylish-haskell
+        cabal update
+        cabal install hlint stylish-haskell
 
     - name: Run HLint
       run: |

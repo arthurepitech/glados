@@ -14,24 +14,24 @@ jobs:
     - uses: actions/checkout@v3
 
     - name: Install GHC and Stack
-      run: |
-        sudo apt update
-        sudo apt install -y ghc
-        curl -sSL https://get.haskellstack.org/ | sh
+      uses: haskell-actions/setup@v2
+      with:
+        ghc-version: '9.4.8'
+        enable-stack: true
+        stack-version: 'latest'
 
     - name: Cache Stack
       uses: actions/cache@v3
       with:
-        path: ~/.stack
-        key: ${{ runner.os }}-stack-${{ hashFiles('stack.yaml') }}
+        path: |
+          ~/.stack
+          .stack-work
+        key: ${{ runner.os }}-stack-${{ hashFiles('stack.yaml', 'package.yaml') }}
         restore-keys: |
           ${{ runner.os }}-stack-
 
-    - name: Setup and Build
-      run: |
-        stack setup
-        make
+    - name: Build
+      run: make
 
     - name: Run Tests
-      run: |
-        stack test
+      run: make test
