@@ -17,10 +17,15 @@ jobs:
         sudo apt install -y ghc
         curl -sSL https://get.haskellstack.org/ | sh
 
-    - name: Setup and Build
+    - name: Setup Stack
       run: |
-        stack setup
-        make
+        stack setup --install-ghc
+        stack path
+
+    - name: Build Project
+      run: |
+        ls -la
+        stack build --copy-bins --local-bin-path .
 
     - name: Run Tests
       run: |
