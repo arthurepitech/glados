@@ -11,14 +11,17 @@ jobs:
     steps:
     - uses: actions/checkout@v3
 
-    - name: Setup GHC and Stack
+    - name: Install GHC and Stack
       run: |
-        sudo apt-get update
-        sudo apt-get install -y haskell-stack
-        stack setup --resolver lts-21.25 # Pour GHC 9.4.8
+        sudo apt update
+        sudo apt install -y ghc
+        curl -sSL https://get.haskellstack.org/ | sh
 
-    - name: Build
-      run: make
+    - name: Setup and Build
+      run: |
+        stack setup
+        make
 
     - name: Run Tests
-      run: make test
+      run: |
+        stack test
