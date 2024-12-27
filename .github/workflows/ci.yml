@@ -22,11 +22,15 @@ jobs:
         stack setup --install-ghc
         stack path
 
-    - name: Build Project
+    - name: Build Project Glados
       run: |
-        ls -la
-        stack build --copy-bins --local-bin-path .
+        make
 
     - name: Run Tests
       run: |
-        stack test
+        make test
+
+    - name: Clean Up
+      if: always()
+      run: |
+        make clean

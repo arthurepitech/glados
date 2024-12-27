@@ -21,7 +21,10 @@ jobs:
       run: |
         stack setup --install-ghc
         mkdir -p docs
-        ls -la src/
+        # Vérifier la structure des modules
+        find src -type f -name "*.hs"
+        # Créer un lien symbolique pour la compatibilité des modules
+        cd src && ln -s common Common && cd ..
 
     - name: Build Documentation
       run: |
