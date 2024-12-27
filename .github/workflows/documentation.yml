@@ -17,11 +17,19 @@ jobs:
         sudo apt install -y ghc
         curl -sSL https://get.haskellstack.org/ | sh
 
+    - name: Setup Stack and Build Project
+      run: |
+        stack setup --install-ghc
+        mkdir -p docs
+        ls -la src/
+
     - name: Build Documentation
       run: |
         stack build --haddock --haddock-deps
-        mkdir -p docs
-        cp -r $(stack path --local-doc-root)/* docs/
+        cp -r $(stack path --local-doc-root) docs/ || true
+        
+    - name: Create Index
+      run: |
         cat > docs/index.html << 'EOF'
         <!DOCTYPE html>
         <html>
@@ -36,7 +44,7 @@ jobs:
             </ul>
         </body>
         </html>
-        EOF'
+        EOF
 
     - name: Deploy to GitHub Pages
       uses: peaceiris/actions-gh-pages@v3
