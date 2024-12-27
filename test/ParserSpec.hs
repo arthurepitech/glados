@@ -1,8 +1,8 @@
 module ParserSpec (spec) where
 
-import           Parser
+import           Common.Types
+import           Interpreter.Parser
 import           Test.Hspec
-import           Types
 
 spec :: Spec
 spec = do

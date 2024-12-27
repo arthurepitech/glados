@@ -1,12 +1,12 @@
 module Interpreter.Evaluator where
 
 import           Common.Types
-import           Interpreter.Builtins     (primitives)
-import           Interpreter.Environment
 import           Control.Monad.Except
 import           Control.Monad.Reader
-import           Data.IORef           (modifyIORef, newIORef, readIORef)
-import qualified Data.Map             as Map
+import           Data.IORef              (modifyIORef, newIORef, readIORef)
+import qualified Data.Map                as Map
+import           Interpreter.Builtins    (primitives)
+import           Interpreter.Environment
 import           System.Exit
 import           System.IO
 
@@ -41,17 +41,8 @@ eval' (If cond thenExpr elseExpr) = do
 eval' (Lambda params body) = asks (FuncVal params body)
 eval' (Call funcExpr args) = do
     funcVal <- eval funcExpr
-    case funcVal of
-        FuncVal params body env -> do
-            if length params /= length args
-                then throwError $ InvalidArguments "Wrong number of arguments"
-                else do
-                    argVals <- mapM eval args
-                    local (const env) $ bindArgs params argVals >> eval body
-        PrimFunc f -> do
-            argVals <- mapM eval args
-            f argVals
-        _ -> throwError $ NotAFunction (getType funcVal)
+    argVals <- mapM eval args
+    apply funcVal argVals
 eval' _ = throwError $ Default "Unsupported expression"
 
 evalQuote :: Expr -> Eval Value
@@ -69,13 +60,13 @@ evalQuote _ = throwError $ InvalidArguments "Expression non supportée dans quot
 
 runProgram :: [Expr] -> IO ()
 runProgram exprs = do
-  env <- emptyEnv primitives
-  result <- runExceptT (runReaderT (evalProgram exprs) env)
-  case result of
-    Left err -> do
-      hPutStrLn stderr ("Error: " ++ show err)
-      exitWith (ExitFailure 84)
-    Right _ -> return ()
+    env <- emptyEnv primitives
+    result <- runExceptT (runReaderT (evalProgram exprs) env)
+    case result of
+        Left err -> do
+            hPutStrLn stderr ("Error: " ++ show err)
+            exitWith (ExitFailure 84)
+        Right _ -> return ()
 
 evalProgram :: [Expr] -> Eval Value
 evalProgram [] = return NullVal
@@ -98,7 +89,7 @@ apply (FuncVal params body closureEnv) args = do
             local (const newEnv) $ do
                 zipWithM_ defineVar params args
                 eval body
-apply _ _ = throwError (NotAFunction "Not a function")
+apply val _ = throwError (NotAFunction (getType val))
 
 evalQuoted :: SExpr -> Eval Value
 evalQuoted sexpr = case sexpr of
@@ -106,6 +97,7 @@ evalQuoted sexpr = case sexpr of
     SInt n      -> return $ IntVal n
     SBool b     -> return $ BoolVal b
     SSymbol s   -> return $ SymbolVal s
+    SString s   -> return $ StringVal s
 
 bindArgs :: [String] -> [Value] -> Eval ()
 bindArgs params args =

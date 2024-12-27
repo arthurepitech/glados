@@ -1,12 +1,12 @@
 module SecuritySpec (spec) where
 
-import           Builtins             (primitives)
+import           Common.Types
 import           Control.Monad.Except
 import           Control.Monad.Reader
-import           Environment          (emptyEnv)
-import           Evaluator
+import           Interpreter.Builtins     (primitives)
+import           Interpreter.Environment  (emptyEnv)
+import           Interpreter.Evaluator
 import           Test.Hspec
-import           Types
 
 runSecurityTest :: Eval Value -> IO (Either TypeError Value)
 runSecurityTest eval = do
