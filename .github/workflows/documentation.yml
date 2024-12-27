@@ -21,15 +21,13 @@ jobs:
       run: |
         stack setup --install-ghc
         mkdir -p docs
-        # Vérifier la structure
-        ls -la src/
-        find src -type f -name "*.hs"
 
     - name: Build Documentation
       run: |
         stack build --haddock --haddock-deps
-        cp -r $(stack path --local-doc-root) docs/ || true
-        
+        # Copier la documentation générée dans le dossier docs
+        cp -r $(stack path --local-doc-root)/* docs/
+
     - name: Create Index
       run: |
         cat > docs/index.html << 'EOF'
@@ -53,8 +51,8 @@ jobs:
       with:
         github_token: ${{ secrets.GITHUB_TOKEN }}
         publish_dir: ./docs
+        force_orphan: true # Forcer la création d'une nouvelle branche
 
     - name: Clean Up
       if: always()
-      run: |
-        make fclean
+      run: stack clean
