@@ -3,7 +3,7 @@ module EnvironmentSpec (spec) where
 import           Common.Types
 import           Control.Monad.Except
 import           Control.Monad.Reader
-import           Interpreter.Builtins     (primitives)
+import           Interpreter.Builtins    (primitives)
 import           Interpreter.Environment
 import           Test.Hspec
 

@@ -1,6 +1,6 @@
 module Main where
 
-import Interpreter.Main (main)
+import           Interpreter.Main (main)
 
 main :: IO ()
-main = Interpreter.Main.main 
+main = Interpreter.Main.main
