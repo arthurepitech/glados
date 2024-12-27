@@ -17,20 +17,24 @@ jobs:
         sudo apt install -y ghc
         curl -sSL https://get.haskellstack.org/ | sh
 
-    - name: Setup Stack
+    - name: Setup Stack and Project Structure
       run: |
         stack setup --install-ghc
-        stack path
+        # Créer le lien symbolique pour Common
+        cd src && ln -s common Common && cd ..
+        # Vérifier la structure
+        ls -la src/
+        find src -type f -name "*.hs"
 
     - name: Build Project Glados
-      run: |
-        make
+      run: make
 
     - name: Run Tests
-      run: |
-        make test
+      run: make test
 
     - name: Clean Up
       if: always()
       run: |
-        make clean
+        make fclean
+        # Nettoyer le lien symbolique si nécessaire
+        rm -f src/Common
