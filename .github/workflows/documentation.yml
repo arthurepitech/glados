@@ -21,8 +21,6 @@ jobs:
       run: |
         stack setup --install-ghc
         mkdir -p docs
-        # Créer le lien symbolique pour Common
-        cd src && ln -s common Common && cd ..
         # Vérifier la structure
         ls -la src/
         find src -type f -name "*.hs"
@@ -60,4 +58,3 @@ jobs:
       if: always()
       run: |
         make fclean
-        rm -f src/Common
