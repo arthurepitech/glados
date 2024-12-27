@@ -3,8 +3,8 @@ module EvaluatorSpec (spec) where
 import           Common.Types
 import           Control.Monad.Except
 import           Control.Monad.Reader
-import           Interpreter.Builtins     (primitives)
-import           Interpreter.Environment  (emptyEnv)
+import           Interpreter.Builtins    (primitives)
+import           Interpreter.Environment (emptyEnv)
 import           Interpreter.Evaluator
 import           Test.Hspec
 
