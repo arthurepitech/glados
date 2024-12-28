@@ -3,4 +3,11 @@ resolver: lts-21.25
 packages:
 - .
 
-extra-deps: []
+extra-deps:
+- ghc-lib-parser-9.8.3.20241103
+- ghc-lib-parser-ex-9.8.0.2
+- stylish-haskell-0.14.6.0
+
+allow-newer: true
+allow-newer-deps:
+  - stylish-haskell

@@ -1,14 +1,14 @@
 module Interpreter.BuiltinsSpec (spec) where
 
-import Common.Types
 import Common.Primitives
+import Common.Types
 import Control.Monad.Except
 import Control.Monad.Reader
 import Interpreter.Environment (initializeEnv)
-import Interpreter.Evaluator (eval)
+import Interpreter.Evaluator   (eval)
 import Test.Hspec
 
-runBuiltinTest :: [Value] -> (([Value] -> Eval Value)) -> IO (Either TypeError Value)
+runBuiltinTest :: [Value] -> ([Value] -> Eval Value) -> IO (Either TypeError Value)
 runBuiltinTest args f = do
     env <- initializeEnv eval
     let ctx = EvalContext env 0

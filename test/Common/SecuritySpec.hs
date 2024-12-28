@@ -4,7 +4,7 @@ import Common.Types
 import Control.Monad.Except
 import Control.Monad.Reader
 import Interpreter.Environment (initializeEnv)
-import Interpreter.Evaluator (eval)
+import Interpreter.Evaluator   (eval)
 import Test.Hspec
 
 runSecurityTest :: Eval Value -> IO (Either TypeError Value)
@@ -95,7 +95,7 @@ spec = do
         result `shouldBe` Left (TypeMismatch "List" "Integer")
 
       it "prevents list operations on circular lists" $ do
-        let expr = Call (Symbol "length") 
+        let expr = Call (Symbol "length")
                   [QuotedList [Symbol "x"]]
         result <- runSecurityTest $ eval expr
         result `shouldBe` Left (Default "Circular list detected")
@@ -197,7 +197,7 @@ spec = do
         result `shouldBe` Left (TypeMismatch "Integer" "Boolean")
 
       it "prevents infinite recursion" $ do
-        let expr = Define "loop" (Lambda ["x"] 
+        let expr = Define "loop" (Lambda ["x"]
               (Call (Symbol "loop") [Symbol "x"]))
         let call = Call (Symbol "loop") [Number 1]
         result <- runSecurityTest $ do
@@ -213,10 +213,10 @@ spec = do
           _ -> expectationFailure "Expected error when trying to redefine primitive"
 
       it "maintains lexical scoping" $ do
-        let expr = Call 
-              (Lambda ["x"] 
+        let expr = Call
+              (Lambda ["x"]
                 (Call (Lambda ["x"] (Symbol "x")) [Number 2])
-              ) 
+              )
               [Number 1]
         result <- runSecurityTest $ eval expr
         result `shouldBe` Right (IntVal 2)
@@ -254,17 +254,17 @@ spec = do
           result `shouldBe` Left (Default "Memory limit exceeded")
 
         it "prevents circular data structures" $ do
-          let expr = Call (Symbol "set-car!") 
+          let expr = Call (Symbol "set-car!")
                 [QuotedList [Number 1], QuotedList [Number 1]]
           result <- runSecurityTest $ eval expr
           result `shouldBe` Left (InvalidArguments "Mutation not allowed")
 
       describe "Scope Safety" $ do
         it "maintains proper lexical scoping in complex cases" $ do
-          let expr = Call 
-                (Lambda ["x"] 
-                  (Call (Lambda ["x"] 
-                    (Call (Lambda ["y"] (Symbol "x")) 
+          let expr = Call
+                (Lambda ["x"]
+                  (Call (Lambda ["x"]
+                    (Call (Lambda ["y"] (Symbol "x"))
                     [Number 3]))
                   [Number 2]))
                 [Number 1]

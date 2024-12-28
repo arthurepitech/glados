@@ -1,24 +1,28 @@
-module Interpreter.Parser where
+module Interpreter.Parser
+    ( parseProgram
+    , parseExpr
+    , sexprToExpr
+    ) where
 
 import           Common.Types
-import           Text.Parsec hiding (spaces)
+import           Control.Monad        (guard)
+import           Text.Parsec          hiding (spaces)
 import           Text.Parsec.Language (emptyDef)
 import           Text.Parsec.String   (Parser)
 import qualified Text.Parsec.Token    as Tok
-import           Control.Monad (guard)
 
 -- | Configuration du lexer
 lexer :: Tok.TokenParser ()
 lexer = Tok.makeTokenParser style
   where
-    style = emptyDef {
-        Tok.commentLine = ";",
-        Tok.identStart = symbolStart,
-        Tok.identLetter = symbolLetter,
-        Tok.reservedNames = ["define", "lambda", "if", "quote", "list"],
-        Tok.reservedOpNames = ["+", "-", "*", "div", "<", "=", ">", "!="],
-        Tok.caseSensitive = True
-    }
+    style = emptyDef
+        { Tok.commentLine     = ";"
+        , Tok.identStart      = symbolStart
+        , Tok.identLetter     = symbolLetter
+        , Tok.reservedNames   = ["define", "lambda", "if", "quote", "list"]
+        , Tok.reservedOpNames = ["+", "-", "*", "div", "<", "=", ">", "!="]
+        , Tok.caseSensitive   = True
+        }
 
 -- | Caractères autorisés pour les symboles
 symbolStart :: Parser Char
@@ -69,12 +73,9 @@ parseString = do
 -- | Parser pour les symboles avec gestion des opérateurs
 parseSymbol :: Parser SExpr
 parseSymbol = do
-    name <- ((:) <$> symbolStart <*> many symbolLetter)
+    name <- (:) <$> symbolStart <*> many symbolLetter
     Tok.whiteSpace lexer
-    -- Si c'est un opérateur connu, on le traite comme tel
-    if name `elem` operators
-        then return $ SSymbol name
-        else return $ SSymbol name
+    return $ SSymbol name
   where
     operators = ["+", "-", "*", "div", "<", "=", ">", "!="]
 
@@ -113,8 +114,8 @@ parseFunctionCall = parens $ do
 
 -- | Parser pour les listes
 parseSList :: Parser SExpr
-parseSList = try parseEmptyList 
-         <|> try parseSpecialForm 
+parseSList = try parseEmptyList
+         <|> try parseSpecialForm
          <|> parseFunctionCall
 
 -- | Parser pour les atomes avec priorité correcte
@@ -152,7 +153,7 @@ sexprToExpr (SList []) = Right $ List []
 sexprToExpr (SList [SSymbol "quote", expr]) = case expr of
     SList [] -> Right $ QuotedList []  -- Cas spécial pour la liste vide
     SList xs -> QuotedList <$> mapM sexprToExpr xs
-    _ -> Quote <$> sexprToExpr expr
+    _        -> Quote <$> sexprToExpr expr
 sexprToExpr (SList (SSymbol "define" : rest)) = case rest of
     [SSymbol var, val] -> Define var <$> sexprToExpr val
     [SList (SSymbol name : params), body] -> do
@@ -178,7 +179,7 @@ sexprToExpr expr = Left $ "Invalid expression: " ++ show expr
 -- | Extraction des symboles
 extractSymbol :: SExpr -> Either String String
 extractSymbol (SSymbol s) = Right s
-extractSymbol _ = Left "Expected symbol"
+extractSymbol _           = Left "Expected symbol"
 
 -- | Parser pour une expression complète
 parseExpr :: String -> Either ParseError SExpr
