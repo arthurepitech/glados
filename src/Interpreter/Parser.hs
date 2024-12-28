@@ -80,7 +80,6 @@ parseSList = parens $ do
         (SSymbol "quote" : rest) -> SList (SSymbol "quote" : rest)
         xs                       -> SList xs
 
--- Top-level parsers
 parseExpr :: String -> Either ParseError SExpr
 parseExpr = parse (Tok.whiteSpace lexer *> parseSExpr <* eof) ""
 
