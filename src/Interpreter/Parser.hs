@@ -1,10 +1,11 @@
 module Interpreter.Parser where
 
 import           Common.Types
-import           Text.Parsec
+import           Text.Parsec hiding (spaces)
 import           Text.Parsec.Language (emptyDef)
 import           Text.Parsec.String   (Parser)
 import qualified Text.Parsec.Token    as Tok
+import           Control.Monad (guard)
 
 -- | Configuration du lexer
 lexer :: Tok.TokenParser ()
