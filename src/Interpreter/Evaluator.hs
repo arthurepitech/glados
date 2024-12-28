@@ -15,6 +15,12 @@ import           Interpreter.Environment  (initializeEnv)
 import           System.Exit
 import           System.IO
 
+-- | Fonction pour wrapper les erreurs des primitives
+wrapPrimitiveError :: TypeError -> TypeError
+wrapPrimitiveError (InvalidArguments msg) = Default $ "Error in function call: " ++ msg
+wrapPrimitiveError (TypeMismatch expected got) = TypeMismatch expected got
+wrapPrimitiveError err = err
+
 eval :: Expr -> Eval Value
 eval expr = do
     ctx <- ask
@@ -54,7 +60,7 @@ eval expr = do
         case funcVal of
             PrimFunc f -> do
                 evaledArgs <- mapM eval args
-                f evaledArgs
+                f evaledArgs `catchError` \err -> throwError $ wrapPrimitiveError err
             FuncVal params body env -> do
                 if length params /= length args
                     then throwError $ InvalidArguments "Wrong number of arguments"

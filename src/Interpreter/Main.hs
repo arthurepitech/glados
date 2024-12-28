@@ -16,7 +16,7 @@ handleError (TypeMismatch expected got) =
 handleError (UnboundVariable var) =
     "Unbound variable: " ++ var
 handleError (InvalidArguments msg) =
-    "Invalid arguments: " ++ msg
+    "Error: " ++ msg
 handleError DivisionByZero =
     "Error: division by zero"
 handleError EmptyList =
@@ -28,6 +28,24 @@ handleError (InvalidExpression msg) =
 handleError (Default msg) =
     "Error: " ++ msg
 
+-- Nouvelle fonction pour évaluer une seule expression
+evalSingleExpr :: EvalContext -> Expr -> IO Value
+evalSingleExpr ctx expr = do
+    result <- runExceptT $ runReaderT (eval expr) ctx
+    case result of
+        Left err -> do
+            hPutStrLn stderr $ handleError err
+            return NullVal  -- Retourne NullVal en cas d'erreur
+        Right val -> return val
+
+-- Fonction modifiée pour évaluer le programme
+evalProgramSafely :: EvalContext -> [Expr] -> IO ()
+evalProgramSafely _ [] = return ()
+evalProgramSafely ctx (expr:exprs) = do
+    val <- evalSingleExpr ctx expr
+    print val
+    evalProgramSafely ctx exprs
+
 main :: IO ()
 main = do
     input <- getContents
@@ -35,7 +53,7 @@ main = do
         Left err -> do
             hPutStrLn stderr $ "Syntax error: " ++ show err
             exitWith (ExitFailure 84)
-        Right sexprs -> do
+        Right sexprs -> 
             case mapM sexprToExpr sexprs of
                 Left err -> do
                     hPutStrLn stderr $ "Conversion error: " ++ err
@@ -43,9 +61,4 @@ main = do
                 Right exprs -> do
                     env <- initializeEnv eval
                     let ctx = EvalContext env 0
-                    result <- runExceptT $ runReaderT (evalProgram exprs) ctx
-                    case result of
-                        Left err -> do
-                            hPutStrLn stderr $ handleError err
-                            exitWith (ExitFailure 84)
-                        Right _ -> return ()
+                    evalProgramSafely ctx exprs  -- Utilise la nouvelle fonction
