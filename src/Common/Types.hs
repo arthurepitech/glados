@@ -49,7 +49,16 @@ data Value
   | NullVal
 
 type Env = IORef (Map.Map String Value)
-type Eval a = ReaderT Env (ExceptT TypeError IO) a
+
+data EvalContext = EvalContext {
+    envRef :: Env,
+    recursionDepth :: Int
+}
+
+type Eval a = ReaderT EvalContext (ExceptT TypeError IO) a
+
+maxRecursionDepth :: Int
+maxRecursionDepth = 1000
 
 instance Show Value where
   show (IntVal n)      = show n
