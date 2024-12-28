@@ -12,31 +12,20 @@ library:
   source-dirs: src
   exposed-modules:
     - Common.Types
-    - Interpreter.Parser
+    - Common.Utils
+    - Common.Environment.Types
+    - Common.Primitives
     - Interpreter.Environment
     - Interpreter.Evaluator
-    - Interpreter.Builtins
+    - Interpreter.Parser
     - Interpreter.Main
-  other-modules:
-    - Common.Utils
 
 executables:
   glados-interpreter:
     main: Main.hs
-    source-dirs: src
+    source-dirs: app
     dependencies:
       - Glados
-      - parsec
-      - mtl
-      - containers
-    other-modules:
-      - Common.Types
-      - Common.Utils
-      - Interpreter.Parser
-      - Interpreter.Environment
-      - Interpreter.Evaluator
-      - Interpreter.Builtins
-      - Interpreter.Main
     ghc-options:
       - -Wall
       - -O2
@@ -49,6 +38,14 @@ tests:
       - Glados
       - hspec
       - QuickCheck
+    other-modules:
+      - TestHelper
+      - Common.SecuritySpec
+      - Common.TypesSpec
+      - Interpreter.BuiltinsSpec
+      - Interpreter.EnvironmentSpec
+      - Interpreter.EvaluatorSpec
+      - Interpreter.ParserSpec
     ghc-options:
       - -Wall
       - -threaded

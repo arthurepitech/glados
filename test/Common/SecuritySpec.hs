@@ -1,18 +1,17 @@
 module Common.SecuritySpec (spec) where
 
-import           Common.Types
-import           Control.Monad.Except
-import           Control.Monad.Reader
-import           Interpreter.Builtins    (primitives)
-import           Interpreter.Environment (emptyEnv)
-import           Interpreter.Evaluator
-import           Test.Hspec
+import Common.Types
+import Control.Monad.Except
+import Control.Monad.Reader
+import Interpreter.Environment (initializeEnv)
+import Interpreter.Evaluator (eval)
+import Test.Hspec
 
 runSecurityTest :: Eval Value -> IO (Either TypeError Value)
-runSecurityTest eval = do
-    env <- emptyEnv primitives
-    runExceptT $ runReaderT eval env
-
+runSecurityTest evalExpr = do
+    env <- initializeEnv eval
+    let ctx = EvalContext env 0
+    runExceptT $ runReaderT evalExpr ctx
 spec :: Spec
 spec = do
   describe "Language Security and Robustness" $ do
@@ -96,8 +95,10 @@ spec = do
         result `shouldBe` Left (TypeMismatch "List" "Integer")
 
       it "prevents list operations on circular lists" $ do
-        result <- runSecurityTest $ eval (Call (Symbol "length") [QuotedList [Symbol "x"]])
-        result `shouldBe` Left (InvalidArguments "Circular list detected")
+        let expr = Call (Symbol "length") 
+                  [QuotedList [Symbol "x"]]
+        result <- runSecurityTest $ eval expr
+        result `shouldBe` Left (Default "Circular list detected")
 
     describe "Boolean Operations Safety" $ do
       it "prevents and with non-boolean values" $ do
@@ -168,3 +169,105 @@ spec = do
         case result of
           Left (InvalidArguments _) -> return ()
           _ -> expectationFailure "Expected string length validation error"
+
+    describe "Comparison Operations Safety" $ do
+      it "handles diff operator with different types" $ do
+        result <- runSecurityTest $ eval (Call (Symbol "!=") [Number 42, Boolean True])
+        result `shouldBe` Right (BoolVal True)
+
+      it "handles diff operator with same values" $ do
+        result <- runSecurityTest $ eval (Call (Symbol "!=") [Number 42, Number 42])
+        result `shouldBe` Right (BoolVal False)
+
+      it "handles diff operator with strings" $ do
+        result <- runSecurityTest $ eval (Call (Symbol "!=") [StringLiteral "hello", StringLiteral "world"])
+        result `shouldBe` Right (BoolVal True)
+
+      it "prevents diff operator with wrong number of arguments" $ do
+        result <- runSecurityTest $ eval (Call (Symbol "!=") [Number 42])
+        result `shouldBe` Left (InvalidArguments "Invalid arguments to !=")
+
+    describe "Error Handling Safety" $ do
+      it "handles nested errors correctly" $ do
+        let expr = Call (Symbol "div") [
+              Call (Symbol "+") [Number 1, Boolean True],
+              Number 2
+              ]
+        result <- runSecurityTest $ eval expr
+        result `shouldBe` Left (TypeMismatch "Integer" "Boolean")
+
+      it "prevents infinite recursion" $ do
+        let expr = Define "loop" (Lambda ["x"] 
+              (Call (Symbol "loop") [Symbol "x"]))
+        let call = Call (Symbol "loop") [Number 1]
+        result <- runSecurityTest $ do
+          _ <- eval expr
+          eval call
+        result `shouldBe` Left (Default "Maximum recursion depth exceeded")
+
+    describe "Environment Safety" $ do
+      it "prevents modifying primitives" $ do
+        result <- runSecurityTest $ eval (Define "+" (Lambda ["x"] (Symbol "x")))
+        case result of
+          Left (InvalidArguments _) -> return ()
+          _ -> expectationFailure "Expected error when trying to redefine primitive"
+
+      it "maintains lexical scoping" $ do
+        let expr = Call 
+              (Lambda ["x"] 
+                (Call (Lambda ["x"] (Symbol "x")) [Number 2])
+              ) 
+              [Number 1]
+        result <- runSecurityTest $ eval expr
+        result `shouldBe` Right (IntVal 2)
+
+    describe "Type Coercion Safety" $ do
+      it "prevents implicit type coercion" $ do
+        result <- runSecurityTest $ eval (Call (Symbol "+") [Number 1, StringLiteral "2"])
+        result `shouldBe` Left (TypeMismatch "Integer" "String")
+
+      it "prevents boolean to number coercion" $ do
+        result <- runSecurityTest $ eval (Call (Symbol "*") [Number 2, Boolean True])
+        result `shouldBe` Left (TypeMismatch "Integer" "Boolean")
+
+    describe "Advanced Security Features" $ do
+      it "prevents stack overflow in mutual recursion" $ do
+        let evenDef = Define "even?" (Lambda ["n"]
+              (If (Call (Symbol "eq?") [Symbol "n", Number 0])
+                  (Boolean True)
+                  (Call (Symbol "odd?") [Call (Symbol "-") [Symbol "n", Number 1]])))
+        let oddDef = Define "odd?" (Lambda ["n"]
+              (If (Call (Symbol "eq?") [Symbol "n", Number 0])
+                  (Boolean False)
+                  (Call (Symbol "even?") [Call (Symbol "-") [Symbol "n", Number 1]])))
+        let call = Call (Symbol "even?") [Number 1000000]
+        result <- runSecurityTest $ do
+          _ <- eval evenDef
+          _ <- eval oddDef
+          eval call
+        result `shouldBe` Left (Default "Maximum recursion depth exceeded")
+
+      describe "Memory Safety" $ do
+        it "prevents excessive list allocation" $ do
+          let expr = Call (Symbol "make-list") [Number 1000000, Number 1]
+          result <- runSecurityTest $ eval expr
+          result `shouldBe` Left (Default "Memory limit exceeded")
+
+        it "prevents circular data structures" $ do
+          let expr = Call (Symbol "set-car!") 
+                [QuotedList [Number 1], QuotedList [Number 1]]
+          result <- runSecurityTest $ eval expr
+          result `shouldBe` Left (InvalidArguments "Mutation not allowed")
+
+      describe "Scope Safety" $ do
+        it "maintains proper lexical scoping in complex cases" $ do
+          let expr = Call 
+                (Lambda ["x"] 
+                  (Call (Lambda ["x"] 
+                    (Call (Lambda ["y"] (Symbol "x")) 
+                    [Number 3]))
+                  [Number 2]))
+                [Number 1]
+          result <- runSecurityTest $ eval expr
+          result `shouldBe` Right (IntVal 2)
+

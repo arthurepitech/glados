@@ -1,16 +1,18 @@
 module Interpreter.EnvironmentSpec (spec) where
 
-import           Common.Types
-import           Control.Monad.Except
-import           Control.Monad.Reader
-import           Interpreter.Builtins    (primitives)
-import           Interpreter.Environment
-import           Test.Hspec
+import Common.Types
+import Common.Environment.Types
+import Control.Monad.Except
+import Control.Monad.Reader
+import Interpreter.Environment (initializeEnv)
+import Interpreter.Evaluator (eval)
+import Test.Hspec
 
-runEnvTest :: Eval a -> IO (Either TypeError a)
-runEnvTest eval = do
-    env <- emptyEnv primitives
-    runExceptT $ runReaderT eval env
+runEnvTest :: Eval Value -> IO (Either TypeError Value)
+runEnvTest evalExpr = do
+    env <- initializeEnv eval
+    let ctx = EvalContext env 0
+    runExceptT $ runReaderT evalExpr ctx
 
 spec :: Spec
 spec = do
@@ -44,8 +46,8 @@ spec = do
         _ <- defineVar "y" (IntVal 2)
         x <- lookupVar "x"
         y <- lookupVar "y"
-        return (x, y)
-      result `shouldBe` Right (IntVal 1, IntVal 2)
+        return $ ListVal [x, y]
+      result `shouldBe` Right (ListVal [IntVal 1, IntVal 2])
 
     it "preserves primitives after definitions" $ do
       result <- runEnvTest $ do
