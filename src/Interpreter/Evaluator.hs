@@ -15,10 +15,27 @@ eval (Quote expr) = evalQuote expr
 eval (QuotedList exprs) = do
     vals <- mapM evalQuote exprs
     return $ ListVal vals
-eval expr = case expr of
-    List []                     -> return $ ListVal []
-    List (Symbol "quote" : [x]) -> evalQuote x
-    _                           -> eval' expr
+eval (StringLiteral s)
+    | length s > 100000 = throwError $ InvalidArguments "String too long"
+    | otherwise = return $ StringVal s
+eval (List []) = return $ ListVal []
+eval (List (Symbol "quote" : [x])) = evalQuote x
+eval (Call (Symbol name) args) = do
+    func <- lookupVar name
+    case func of
+        PrimFunc f -> do
+            evaledArgs <- mapM eval args
+            f evaledArgs
+        FuncVal params body env -> do
+            if length params /= length args
+                then throwError $ InvalidArguments "Wrong number of arguments"
+                else do
+                    evaledArgs <- mapM eval args
+                    local (const env) $ do
+                        zipWithM_ defineVar params evaledArgs
+                        eval body
+        _ -> throwError $ NotAFunction (getType func)
+eval expr = eval' expr
 
 eval' :: Expr -> Eval Value
 eval' (Number n) = return $ IntVal n

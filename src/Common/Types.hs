@@ -30,13 +30,13 @@ data Expr
 data TypeError
   = TypeMismatch String String
   | UnboundVariable String
-  | InvalidArguments String
   | DivisionByZero
   | EmptyList
   | NotAFunction String
+  | InvalidArguments String
   | InvalidExpression String
   | Default String
-  deriving (Show, Eq)
+  deriving (Eq)
 
 data Value
   = IntVal Integer
@@ -80,3 +80,21 @@ getType (ListVal _)     = "List"
 getType (FuncVal _ _ _) = "Function"
 getType (PrimFunc _)    = "Primitive Function"
 getType NullVal         = "Null"
+
+instance Show TypeError where
+  show (TypeMismatch expected got) = 
+    "Type error: expected " ++ expected ++ " but got " ++ got
+  show (UnboundVariable var) = 
+    "Unbound variable: " ++ var
+  show DivisionByZero = 
+    "Error: division by zero"
+  show EmptyList = 
+    "Error: empty list"
+  show (NotAFunction t) = 
+    "Error: expected function but got " ++ t
+  show (InvalidArguments msg) = 
+    "Error: " ++ msg
+  show (InvalidExpression msg) = 
+    "Error: " ++ msg
+  show (Default msg) = 
+    "Error: " ++ msg

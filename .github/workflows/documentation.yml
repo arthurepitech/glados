@@ -46,12 +46,16 @@ jobs:
         </html>
         EOF
 
-    - name: Deploy to GitHub Pages
-      uses: peaceiris/actions-gh-pages@v3
+    - name: Create Documentation Archive
+      run: |
+        tar -czf glados-docs.tar.gz docs/
+
+    - name: Upload Documentation Archive
+      uses: actions/upload-artifact@v3
       with:
-        github_token: ${{ secrets.GITHUB_TOKEN }}
-        publish_dir: ./docs
-        force_orphan: true # Forcer la création d'une nouvelle branche
+        name: glados-documentation
+        path: glados-docs.tar.gz
+        retention-days: 30
 
     - name: Clean Up
       if: always()
