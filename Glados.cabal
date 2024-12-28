@@ -25,6 +25,7 @@ library
   build-depends:
       base >=4.7 && <5
     , containers
+    , haskeline
     , mtl
     , parsec
     , transformers
@@ -41,6 +42,7 @@ executable glados-interpreter
       Glados
     , base >=4.7 && <5
     , containers
+    , haskeline
     , mtl
     , parsec
     , transformers
@@ -65,6 +67,7 @@ test-suite Glados-test
     , QuickCheck
     , base >=4.7 && <5
     , containers
+    , haskeline
     , hspec
     , mtl
     , parsec
