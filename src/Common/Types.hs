@@ -82,19 +82,19 @@ getType (PrimFunc _)    = "Primitive Function"
 getType NullVal         = "Null"
 
 instance Show TypeError where
-  show (TypeMismatch expected got) = 
+  show (TypeMismatch expected got) =
     "Type error: expected " ++ expected ++ " but got " ++ got
-  show (UnboundVariable var) = 
+  show (UnboundVariable var) =
     "Unbound variable: " ++ var
-  show DivisionByZero = 
+  show DivisionByZero =
     "Error: division by zero"
-  show EmptyList = 
+  show EmptyList =
     "Error: empty list"
-  show (NotAFunction t) = 
+  show (NotAFunction t) =
     "Error: expected function but got " ++ t
-  show (InvalidArguments msg) = 
+  show (InvalidArguments msg) =
     "Error: " ++ msg
-  show (InvalidExpression msg) = 
+  show (InvalidExpression msg) =
     "Error: " ++ msg
-  show (Default msg) = 
+  show (Default msg) =
     "Error: " ++ msg

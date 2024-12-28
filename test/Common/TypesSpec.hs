@@ -19,7 +19,7 @@ spec = do
       it "formats type mismatch errors" $ do
         let err = TypeMismatch "Integer" "Boolean"
         show err `shouldBe` "Type error: expected Integer but got Boolean"
-        
+
       it "formats unbound variable errors" $ do
         let err = UnboundVariable "x"
         show err `shouldBe` "Unbound variable: x"
