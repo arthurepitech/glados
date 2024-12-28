@@ -271,6 +271,7 @@ initPrimitives evalFunc =
     , (">", PrimFunc greaterThan)
     , ("<=", PrimFunc lessOrEqual)
     , (">=", PrimFunc greaterOrEqual)
+    ---------- BONUS ------------
     , ("not", PrimFunc notFunc)
     , ("and", PrimFunc andFunc)
     , ("or", PrimFunc orFunc)

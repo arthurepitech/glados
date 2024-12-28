@@ -24,6 +24,7 @@ fclean: clean
 	rm -f $(COMPILER)
 	rm -f $(VM)
 	rm -rf .stack-work
+	rm -f .glados_history
 
 re: fclean all
 
