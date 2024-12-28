@@ -3,6 +3,9 @@ B-FUN-500_GLaDOS.pdf
 B-FUN-500_GLaDOS_bootstrap.pdf
 B-FUN-500_GLaDOS_bootstrap2.pdf
 
+deploy_key.pub
+deploy_key
+
 # Haskell build artifacts
 .stack-work/
 dist/
