@@ -89,4 +89,4 @@ jobs:
 
     - name: Clean Up
       if: always()
-      run: stack clean
+      run: make fclean
