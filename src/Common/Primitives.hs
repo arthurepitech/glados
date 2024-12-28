@@ -32,12 +32,12 @@ module Common.Primitives (
     setCarFunc
 ) where
 
-import Common.Types
-import Common.Environment.Types (defineVar)
-import Control.Monad.Except
-import Control.Monad.Reader
-import Data.IORef
-import qualified Data.Map as Map
+import           Common.Environment.Types (defineVar)
+import           Common.Types
+import           Control.Monad.Except
+import           Control.Monad.Reader
+import           Data.IORef
+import qualified Data.Map                 as Map
 
 -- | Type représentant une fonction primitive qui prend une liste de valeurs et retourne une valeur dans le contexte Eval
 type PrimitiveFunc = [Value] -> Eval Value
@@ -125,8 +125,8 @@ greaterOrEqual _ = throwError $ InvalidArguments "Invalid arguments to >="
 -- | Not: inverse une valeur booléenne
 notFunc :: PrimitiveFunc
 notFunc [BoolVal x] = return $ BoolVal (not x)
-notFunc [x] = throwError $ TypeMismatch "Boolean" (getType x)
-notFunc _ = throwError $ InvalidArguments "Invalid arguments to not"
+notFunc [x]         = throwError $ TypeMismatch "Boolean" (getType x)
+notFunc _           = throwError $ InvalidArguments "Invalid arguments to not"
 
 -- | And: retourne la conjonction de valeurs booléennes
 andFunc :: PrimitiveFunc
@@ -200,11 +200,11 @@ lengthFunc [ListVal xs] = do
   where
     detectCircular :: [Value] -> Bool
     detectCircular = any isCircular
-    
+
     isCircular :: Value -> Bool
     isCircular (SymbolVal _) = True
-    isCircular (ListVal ys) = any isCircular ys
-    isCircular _ = False
+    isCircular (ListVal ys)  = any isCircular ys
+    isCircular _             = False
 lengthFunc [x] = throwError $ TypeMismatch "List" (getType x)
 lengthFunc _ = throwError $ InvalidArguments "Invalid arguments to length"
 
@@ -241,7 +241,7 @@ factFunc _ = throwError $ InvalidArguments "Wrong number of arguments"
 -- | Diff: vérifie si deux valeurs sont différentes
 diffFunc :: PrimitiveFunc
 diffFunc [x, y] = return $ BoolVal (x /= y)
-diffFunc _ = throwError $ InvalidArguments "Invalid arguments to !="
+diffFunc _      = throwError $ InvalidArguments "Invalid arguments to !="
 
 -- | Make-list: crée une liste de n éléments identiques
 makeListFunc :: PrimitiveFunc
@@ -301,4 +301,4 @@ initPrimitives evalFunc =
                 _ <- defineVar (head params) x
                 eval body) xs
         return $ ListVal results
-    mapFunc _ _ = throwError $ InvalidArguments "Invalid arguments to map" 
+    mapFunc _ _ = throwError $ InvalidArguments "Invalid arguments to map"

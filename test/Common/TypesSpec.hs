@@ -1,7 +1,7 @@
 module Common.TypesSpec (spec) where
 
-import           Common.Types
-import           Test.Hspec
+import Common.Types
+import Test.Hspec
 
 spec :: Spec
 spec = do

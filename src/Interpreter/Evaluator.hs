@@ -4,16 +4,16 @@ module Interpreter.Evaluator (
     runEval
 ) where
 
-import Common.Types
-import Common.Environment.Types (lookupVar, defineVar)
-import Interpreter.Environment (initializeEnv)
-import Common.Primitives (initPrimitives)
-import Control.Monad.Except
-import Control.Monad.Reader
-import Data.IORef
-import qualified Data.Map as Map
-import System.Exit
-import System.IO
+import           Common.Environment.Types (defineVar, lookupVar)
+import           Common.Primitives        (initPrimitives)
+import           Common.Types
+import           Control.Monad.Except
+import           Control.Monad.Reader
+import           Data.IORef
+import qualified Data.Map                 as Map
+import           Interpreter.Environment  (initializeEnv)
+import           System.Exit
+import           System.IO
 
 eval :: Expr -> Eval Value
 eval expr = do
@@ -48,9 +48,7 @@ eval expr = do
             BoolVal True  -> eval thenExpr
             BoolVal False -> eval elseExpr
             _            -> throwError (TypeMismatch "Boolean" (getType condVal))
-    eval' (Lambda params body) = do
-        ctx <- ask
-        return $ FuncVal params body (envRef ctx)
+    eval' (Lambda params body) = asks (FuncVal params body . envRef)
     eval' (Call funcExpr args) = do
         funcVal <- eval funcExpr
         case funcVal of
