@@ -31,6 +31,7 @@ primitives =
   , ("null?", PrimFunc nullFunc)
   , ("list?", PrimFunc isListFunc)
   , ("symbol?", PrimFunc isSymbolFunc)
+  , ("fact", PrimFunc factFunc)
   ]
 
 -- Numeric operations
@@ -193,3 +194,14 @@ isSymbolFunc :: [Value] -> Eval Value
 isSymbolFunc [SymbolVal _] = return $ BoolVal True
 isSymbolFunc [_] = return $ BoolVal False
 isSymbolFunc _ = throwError $ InvalidArguments "Invalid arguments to symbol?"
+
+-- Ajouter cette fonction
+factFunc :: [Value] -> Eval Value
+factFunc [IntVal n]
+  | n < 0 = throwError $ InvalidArguments "Factorial of negative number"
+  | n > 1000 = throwError $ Default "Stack overflow"  -- Limite pour éviter le stack overflow
+  | otherwise = return $ IntVal (factorial n)
+  where
+    factorial 0 = 1
+    factorial n = n * factorial (n-1)
+factFunc _ = throwError $ InvalidArguments "Wrong number of arguments"

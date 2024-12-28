@@ -54,10 +54,12 @@ test-suite Glados-test
   type: exitcode-stdio-1.0
   main-is: Spec.hs
   other-modules:
-      EnvironmentSpec
-      EvaluatorSpec
-      ParserSpec
-      SecuritySpec
+      Common.SecuritySpec
+      Common.TypesSpec
+      Interpreter.BuiltinsSpec
+      Interpreter.EnvironmentSpec
+      Interpreter.EvaluatorSpec
+      Interpreter.ParserSpec
       Paths_Glados
   hs-source-dirs:
       test
