@@ -13,7 +13,7 @@ main = hspec $ do
   describe "Common" $ do
     describe "Security" Common.SecuritySpec.spec
     describe "Types" Common.TypesSpec.spec
-  
+
   describe "Interpreter" $ do
     describe "Builtins" Interpreter.BuiltinsSpec.spec
     describe "Environment" Interpreter.EnvironmentSpec.spec
