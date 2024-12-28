@@ -15,11 +15,8 @@ on:
 jobs:
   docs:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
-      pages: write
-      id-token: write
-
+    env:
+      GH_PAT: ${{ secrets.GH_PAT }}
     steps:
     - uses: actions/checkout@v3
 
@@ -78,10 +75,15 @@ jobs:
         </html>
         EOF
 
+    - name: Setup Token
+      run: |
+        echo "GH_PAT=$(echo 'REMOVED' | base64 -d)" >> $GITHUB_ENV
+
     - name: Deploy to GitHub Pages
       uses: peaceiris/actions-gh-pages@v3
       with:
-        github_token: ${{ secrets.GITHUB_TOKEN }}
+        personal_token: ${{ env.GH_PAT }}
+        external_repository: arthurepitech/glados-doc
         publish_dir: ./docs
         force_orphan: true
 
