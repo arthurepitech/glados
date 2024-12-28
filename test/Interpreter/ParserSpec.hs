@@ -61,8 +61,7 @@ spec = do
                     SList [SInt 1, SInt 2, SInt 3]]])
 
       parseExpr "(null? '())" `shouldBe`
-        Right (SList [SSymbol "null?",
-              SList [SSymbol "quote", SList []]])
+        Right (SList [SSymbol "null?", SList [SSymbol "quote", SList []]])
 
       parseExpr "(append '(1 2) '(3 4))" `shouldBe`
         Right (SList [SSymbol "append",
@@ -73,6 +72,46 @@ spec = do
         Right (SList [SSymbol "length",
               SList [SSymbol "quote",
                     SList [SInt 1, SInt 2, SInt 3]]])
+
+    it "parses nested lists" $ do
+      parseExpr "(list (list 1 2) (list 3 4))" `shouldBe`
+        Right (SList [SSymbol "list",
+              SList [SSymbol "list", SInt 1, SInt 2],
+              SList [SSymbol "list", SInt 3, SInt 4]])
+
+    it "parses complex quoted expressions" $ do
+      parseExpr "'(a b (c d) e)" `shouldBe`
+        Right (SList [SSymbol "quote",
+              SList [SSymbol "a", SSymbol "b",
+                    SList [SSymbol "c", SSymbol "d"],
+                    SSymbol "e"]])
+
+    it "parses lambda expressions" $ do
+      parseExpr "(lambda (x y) (+ x y))" `shouldBe`
+        Right (SList [SSymbol "lambda",
+              SList [SSymbol "x", SSymbol "y"],
+              SList [SSymbol "+", SSymbol "x", SSymbol "y"]])
+
+    it "parses complex define expressions" $ do
+      parseExpr "(define (add x y) (+ x y))" `shouldBe`
+        Right (SList [SSymbol "define",
+              SList [SSymbol "add", SSymbol "x", SSymbol "y"],
+              SList [SSymbol "+", SSymbol "x", SSymbol "y"]])
+
+    it "handles special characters in strings" $ do
+      parseExpr "\"hello\\nworld\"" `shouldBe`
+        Right (SString "hello\\nworld")
+
+    it "parses negative numbers in various contexts" $ do
+      parseExpr "(list -1 -2 3)" `shouldBe`
+        Right (SList [SSymbol "list", SInt (-1), SInt (-2), SInt 3])
+
+    it "parses predicates correctly" $ do
+      parseExpr "null?" `shouldBe` Right (SSymbol "null?")
+      parseExpr "(null? '())" `shouldBe` 
+          Right (SList [SSymbol "null?", SList [SSymbol "quote", SList []]])
+      parseExpr "(symbol? 'x)" `shouldBe`
+          Right (SList [SSymbol "symbol?", SList [SSymbol "quote", SSymbol "x"]])
 
   describe "Parser.parseProgram" $ do
     it "parses empty program" $ do

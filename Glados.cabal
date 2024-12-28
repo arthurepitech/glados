@@ -11,13 +11,15 @@ build-type:     Simple
 library
   exposed-modules:
       Common.Types
-      Interpreter.Parser
+      Common.Utils
+      Common.Environment.Types
+      Common.Primitives
       Interpreter.Environment
       Interpreter.Evaluator
-      Interpreter.Builtins
+      Interpreter.Parser
       Interpreter.Main
   other-modules:
-      Common.Utils
+      Paths_Glados
   hs-source-dirs:
       src
   build-depends:
@@ -31,15 +33,9 @@ library
 executable glados-interpreter
   main-is: Main.hs
   other-modules:
-      Common.Types
-      Common.Utils
-      Interpreter.Parser
-      Interpreter.Environment
-      Interpreter.Evaluator
-      Interpreter.Builtins
-      Interpreter.Main
+      Paths_Glados
   hs-source-dirs:
-      src
+      app
   ghc-options: -Wall -O2
   build-depends:
       Glados
@@ -54,13 +50,13 @@ test-suite Glados-test
   type: exitcode-stdio-1.0
   main-is: Spec.hs
   other-modules:
+      TestHelper
       Common.SecuritySpec
       Common.TypesSpec
       Interpreter.BuiltinsSpec
       Interpreter.EnvironmentSpec
       Interpreter.EvaluatorSpec
       Interpreter.ParserSpec
-      Paths_Glados
   hs-source-dirs:
       test
   ghc-options: -Wall -threaded

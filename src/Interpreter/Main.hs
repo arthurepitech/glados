@@ -1,14 +1,14 @@
-module Interpreter.Main where
+module Interpreter.Main (main) where
 
-import           Common.Types
-import           Control.Monad.Except    (runExceptT)
-import           Control.Monad.Reader    (runReaderT)
-import           Interpreter.Builtins    (primitives)
-import           Interpreter.Environment (emptyEnv)
-import           Interpreter.Evaluator   (evalProgram)
-import           Interpreter.Parser      (parseProgram, sexprToExpr)
-import           System.Exit             (ExitCode (..), exitWith)
-import           System.IO
+import Common.Types
+import Common.Environment.Types (lookupVar, defineVar)
+import Interpreter.Environment (initializeEnv)
+import Interpreter.Evaluator (evalProgram, eval)
+import Interpreter.Parser (parseProgram, sexprToExpr)
+import Control.Monad.Except
+import Control.Monad.Reader
+import System.Exit
+import System.IO
 
 handleError :: TypeError -> String
 handleError (TypeMismatch expected got) =
@@ -41,8 +41,9 @@ main = do
                     hPutStrLn stderr $ "Conversion error: " ++ err
                     exitWith (ExitFailure 84)
                 Right exprs -> do
-                    env <- emptyEnv primitives
-                    result <- runExceptT $ runReaderT (evalProgram exprs) env
+                    env <- initializeEnv eval
+                    let ctx = EvalContext env 0
+                    result <- runExceptT $ runReaderT (evalProgram exprs) ctx
                     case result of
                         Left err -> do
                             hPutStrLn stderr $ handleError err
