@@ -1,4 +1,4 @@
-module SecuritySpec (spec) where
+module Common.SecuritySpec (spec) where
 
 import           Common.Types
 import           Control.Monad.Except
@@ -154,3 +154,17 @@ spec = do
       it "prevents symbol operations on undefined symbols" $ do
         result <- runSecurityTest $ eval (Call (Symbol "undefined-symbol") [])
         result `shouldBe` Left (UnboundVariable "undefined-symbol")
+
+    describe "Memory Safety" $ do
+      it "prevents stack overflow with deep recursion" $ do
+        let deepRecursion = Call (Symbol "fact") [Number 100000]
+        result <- runSecurityTest $ eval deepRecursion
+        result `shouldBe` Left (Default "Stack overflow")
+
+    describe "Input Validation" $ do
+      it "validates string input length" $ do
+        let longString = StringLiteral (replicate 1000000 'a')
+        result <- runSecurityTest $ eval longString
+        case result of
+          Left (InvalidArguments _) -> return ()
+          _ -> expectationFailure "Expected string length validation error"
