@@ -195,11 +195,10 @@ isSymbolFunc [SymbolVal _] = return $ BoolVal True
 isSymbolFunc [_] = return $ BoolVal False
 isSymbolFunc _ = throwError $ InvalidArguments "Invalid arguments to symbol?"
 
--- Ajouter cette fonction
 factFunc :: [Value] -> Eval Value
 factFunc [IntVal n]
   | n < 0 = throwError $ InvalidArguments "Factorial of negative number"
-  | n > 1000 = throwError $ Default "Stack overflow"  -- Limite pour éviter le stack overflow
+  | n > 1000 = throwError $ Default "Stack overflow"
   | otherwise = return $ IntVal (factorial n)
   where
     factorial 0 = 1
