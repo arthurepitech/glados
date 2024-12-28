@@ -1,8 +1,8 @@
 module Interpreter.ParserSpec (spec) where
 
-import           Common.Types
-import           Interpreter.Parser
-import           Test.Hspec
+import Common.Types
+import Interpreter.Parser
+import Test.Hspec
 
 spec :: Spec
 spec = do
@@ -108,7 +108,7 @@ spec = do
 
     it "parses predicates correctly" $ do
       parseExpr "null?" `shouldBe` Right (SSymbol "null?")
-      parseExpr "(null? '())" `shouldBe` 
+      parseExpr "(null? '())" `shouldBe`
           Right (SList [SSymbol "null?", SList [SSymbol "quote", SList []]])
       parseExpr "(symbol? 'x)" `shouldBe`
           Right (SList [SSymbol "symbol?", SList [SSymbol "quote", SSymbol "x"]])

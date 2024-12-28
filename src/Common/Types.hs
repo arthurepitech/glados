@@ -51,7 +51,7 @@ data Value
 type Env = IORef (Map.Map String Value)
 
 data EvalContext = EvalContext {
-    envRef :: Env,
+    envRef         :: Env,
     recursionDepth :: Int
 }
 
@@ -67,7 +67,7 @@ instance Show Value where
   show (StringVal s)   = show s
   show (SymbolVal s)   = s
   show (ListVal vs)    = "(" ++ unwords (map show vs) ++ ")"
-  show (FuncVal _ _ _) = "<function>"
+  show FuncVal{}       = "<function>"
   show (PrimFunc _)    = "<primitive>"
   show NullVal         = "()"
 
@@ -81,14 +81,14 @@ instance Eq Value where
   _ == _                     = False
 
 getType :: Value -> String
-getType (IntVal _)      = "Integer"
-getType (BoolVal _)     = "Boolean"
-getType (StringVal _)   = "String"
-getType (SymbolVal _)   = "Symbol"
-getType (ListVal _)     = "List"
-getType (FuncVal _ _ _) = "Function"
-getType (PrimFunc _)    = "Primitive Function"
-getType NullVal         = "Null"
+getType (IntVal _)    = "Integer"
+getType (BoolVal _)   = "Boolean"
+getType (StringVal _) = "String"
+getType (SymbolVal _) = "Symbol"
+getType (ListVal _)   = "List"
+getType FuncVal{}     = "Function"
+getType (PrimFunc _)  = "Primitive Function"
+getType NullVal       = "Null"
 
 instance Show TypeError where
   show (TypeMismatch expected got) =

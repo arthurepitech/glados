@@ -4,7 +4,7 @@ import Common.Types
 import Control.Monad.Except
 import Control.Monad.Reader
 import Interpreter.Environment (initializeEnv)
-import Interpreter.Evaluator (eval)
+import Interpreter.Evaluator   (eval)
 import Test.Hspec
 
 runEvalTest :: Eval Value -> IO (Either TypeError Value)

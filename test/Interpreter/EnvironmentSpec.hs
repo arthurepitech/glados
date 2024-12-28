@@ -1,11 +1,11 @@
 module Interpreter.EnvironmentSpec (spec) where
 
-import Common.Types
 import Common.Environment.Types
+import Common.Types
 import Control.Monad.Except
 import Control.Monad.Reader
-import Interpreter.Environment (initializeEnv)
-import Interpreter.Evaluator (eval)
+import Interpreter.Environment  (initializeEnv)
+import Interpreter.Evaluator    (eval)
 import Test.Hspec
 
 runEnvTest :: Eval Value -> IO (Either TypeError Value)

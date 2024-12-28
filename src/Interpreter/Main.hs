@@ -1,12 +1,12 @@
 module Interpreter.Main (main) where
 
+import Common.Environment.Types (defineVar, lookupVar)
 import Common.Types
-import Common.Environment.Types (lookupVar, defineVar)
-import Interpreter.Environment (initializeEnv)
-import Interpreter.Evaluator (evalProgram, eval)
-import Interpreter.Parser (parseProgram, sexprToExpr)
 import Control.Monad.Except
 import Control.Monad.Reader
+import Interpreter.Environment  (initializeEnv)
+import Interpreter.Evaluator    (eval, evalProgram)
+import Interpreter.Parser       (parseProgram, sexprToExpr)
 import System.Exit
 import System.IO
 
