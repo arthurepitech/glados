@@ -25,17 +25,19 @@ jobs:
         git config --global user.name 'Workflow Lint'
         git config --global user.email 'workflow@lint.com'
 
-    - name: Run HLint and Apply Suggestions
+    - name: Run HLint
       run: |
         for file in $(find . -name "*.hs" -not -path "./.stack-work/*"); do
-          hlint "$file" --with-refactor --refactor-options="--inplace" || true
+          hlint "$file" || true
         done
 
-    - name: Run Stylish-Haskell and Commit Changes
+    - name: Run Stylish-Haskell (format only)
       run: |
-        find . -name "*.hs" -not -path "./.stack-work/*" -exec stylish-haskell -i {} \;
+        for file in $(find . -name "*.hs" -not -path "./.stack-work/*"); do
+          stylish-haskell -i "$file" || true
+        done
         if [[ -n $(git status --porcelain) ]]; then
           git add .
-          git commit -m "style: Apply code style fixes"
+          git commit -m "style: Format code with stylish-haskell"
           git push
         fi
