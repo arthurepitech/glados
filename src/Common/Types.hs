@@ -107,3 +107,13 @@ instance Show TypeError where
     "Error: " ++ msg
   show (Default msg) =
     "Error: " ++ msg
+
+-- | Helper pour les opérations sur les chaînes
+isString :: Value -> Bool
+isString (StringVal _) = True
+isString _            = False
+
+-- | Helper pour extraire une chaîne
+extractString :: Value -> Either TypeError String
+extractString (StringVal s) = Right s
+extractString x = Left $ TypeMismatch "String" (getType x)
