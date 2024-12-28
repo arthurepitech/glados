@@ -25,7 +25,6 @@ jobs:
     - name: Build Documentation
       run: |
         stack build --haddock --haddock-deps
-        # Copier la documentation générée dans le dossier docs
         cp -r $(stack path --local-doc-root)/* docs/
 
     - name: Create Index
@@ -36,26 +35,44 @@ jobs:
         <head>
             <title>Glados Documentation</title>
             <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <style>
+              body { 
+                font-family: Arial, sans-serif;
+                max-width: 800px;
+                margin: 0 auto;
+                padding: 20px;
+              }
+              .nav-links {
+                list-style: none;
+                padding: 0;
+              }
+              .nav-links li {
+                margin: 10px 0;
+              }
+              .nav-links a {
+                text-decoration: none;
+                color: #0366d6;
+                font-size: 18px;
+              }
+            </style>
         </head>
         <body>
             <h1>Glados Documentation</h1>
-            <ul>
+            <ul class="nav-links">
                 <li><a href="./Glados-0.1.0.0/index.html">API Documentation</a></li>
             </ul>
         </body>
         </html>
         EOF
 
-    - name: Create Documentation Archive
-      run: |
-        tar -czf glados-docs.tar.gz docs/
-
-    - name: Upload Documentation Archive
-      uses: actions/upload-artifact@v3
+    - name: Deploy to GitHub Pages
+      uses: JamesIves/github-pages-deploy-action@v4
       with:
-        name: glados-documentation
-        path: glados-docs.tar.gz
-        retention-days: 30
+        folder: docs
+        branch: gh-pages
+        clean: true
+        single-commit: true
 
     - name: Clean Up
       if: always()
