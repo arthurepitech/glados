@@ -151,9 +151,9 @@ sexprToExpr (SString s) = Right $ StringLiteral s
 sexprToExpr (SSymbol s) = Right $ Symbol s
 sexprToExpr (SList []) = Right $ List []
 sexprToExpr (SList [SSymbol "quote", expr]) = case expr of
-    SList [] -> Right $ QuotedList []  -- Cas spécial pour la liste vide
+    SList [] -> Right $ QuotedList []
     SList xs -> QuotedList <$> mapM sexprToExpr xs
-    _        -> Quote <$> sexprToExpr expr
+    _ -> Quote <$> sexprToExpr expr
 sexprToExpr (SList (SSymbol "define" : rest)) = case rest of
     [SSymbol var, val] -> Define var <$> sexprToExpr val
     [SList (SSymbol name : params), body] -> do

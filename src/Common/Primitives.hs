@@ -145,13 +145,16 @@ orFunc (BoolVal x : xs) = if x
 orFunc (x:_) = throwError $ TypeMismatch "Boolean" (getType x)
 
 -- | Opérations sur les chaînes de base
--- | Concaténation: combine deux chaînes de caractères
+-- | Concaténation: combine plusieurs chaînes de caractères
 stringAppend :: PrimitiveFunc
 stringAppend [] = return $ StringVal ""
-stringAppend [StringVal s1, StringVal s2] = return $ StringVal (s1 ++ s2)
-stringAppend [StringVal _, x] = throwError $ TypeMismatch "String" (getType x)
-stringAppend [x, _] = throwError $ TypeMismatch "String" (getType x)
-stringAppend _ = throwError $ InvalidArguments "Too many arguments for string-append"
+stringAppend xs = do
+    strings <- mapM extractString' xs
+    return $ StringVal (concat strings)
+  where
+    extractString' :: Value -> Eval String
+    extractString' (StringVal s) = return s
+    extractString' x = throwError $ TypeMismatch "String" (getType x)
 
 -- | Longueur: retourne la longueur d'une chaîne
 stringLength :: PrimitiveFunc
@@ -241,7 +244,7 @@ factFunc _ = throwError $ InvalidArguments "Wrong number of arguments"
 -- | Diff: vérifie si deux valeurs sont différentes
 diffFunc :: PrimitiveFunc
 diffFunc [x, y] = return $ BoolVal (x /= y)
-diffFunc _      = throwError $ InvalidArguments "Invalid arguments to !="
+diffFunc _ = throwError $ InvalidArguments "Invalid arguments to !="
 
 -- | Make-list: crée une liste de n éléments identiques
 makeListFunc :: PrimitiveFunc
