@@ -28,16 +28,19 @@ jobs:
     - name: Run HLint
       run: |
         for file in $(find . -name "*.hs" -not -path "./.stack-work/*"); do
-          hlint "$file" || true
+          hlint --report "$file" || true
         done
 
-    - name: Run Stylish-Haskell (format only)
+    - name: Run Stylish-Haskell (check only)
       run: |
+        has_changes=false
         for file in $(find . -name "*.hs" -not -path "./.stack-work/*"); do
-          stylish-haskell -i "$file" || true
+          if ! stylish-haskell -i "$file" || [ -n "$(git diff $file)" ]; then
+            echo "Warning: $file needs formatting"
+            has_changes=true
+          fi
         done
-        if [[ -n $(git status --porcelain) ]]; then
-          git add .
-          git commit -m "style: Format code with stylish-haskell"
-          git push
+        if [ "$has_changes" = true ]; then
+          echo "Some files need formatting. Please run stylish-haskell locally."
+          exit 1
         fi
