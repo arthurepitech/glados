@@ -3,12 +3,14 @@ name: Documentation
 on: 
   push:
     branches:
-      - main
-    paths:
-      - 'src/**'
-      - 'docs/**'
-      - '**.hs'
-      - '.github/workflows/documentation.yml'
+      - '**'
+  pull_request:
+    branches:
+      - '**'
+  workflow_dispatch:
+  schedule:
+    # Workflow tous les dimanches à minuit
+    - cron: '0 0 * * 0'
 
 jobs:
   docs:
