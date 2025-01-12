@@ -1,6 +1,6 @@
-module Main (main) where
+module Main where
 
 import qualified Interpreter.Main as Interpreter
 
 main :: IO ()
-main = Interpreter.main
+main = Interpreter.main 

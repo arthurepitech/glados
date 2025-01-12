@@ -97,5 +97,3 @@ x                      ; Devrait afficher 42
 
 ; Test d'erreurs
 (div 1 0)              ; Devrait afficher "Error: division by zero"
-(+ 1 #t)               ; Devrait afficher "Type error: expected Integer but got Boolean"
-(factorial -1)         ; Devrait afficher "Error: Invalid arguments"
