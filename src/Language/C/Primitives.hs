@@ -1,79 +1,66 @@
 {-# LANGUAGE FlexibleContexts #-}
 module Language.C.Primitives
-    ( initCPrimitives
-    , primitives
+    ( primitives
+    , initPrimitives
     ) where
 
-import Control.Monad.Reader
-import Control.Monad.Except
-import Data.IORef
 import qualified Data.Map as Map
-import Language.C.Types
+import System.IO
+import Language.C.Types (CValue(..), CEnv, PrimFunc)
 
--- Initialisation des primitives
-initCPrimitives :: CEval ()
-initCPrimitives = do
-    env <- ask
-    mapM_ (addPrimitive env) primitives
-  where
-    addPrimitive envRef (name, _) = do
-        current <- liftIO $ readIORef envRef
-        liftIO $ modifyIORef envRef $ \e ->
-            e { functions = Map.insert name 
-                (CFuncInfo 
-                    { returnType = CIntType
-                    , parameters = []
-                    , body = ""
-                    , closure = current
-                    }) 
-                (functions e) }
-
-primitives :: [(String, [CValue] -> CEval CValue)]
-primitives = [
-    ("printf", printfImpl),
-    ("scanf", scanfImpl),
-    ("malloc", mallocImpl),
-    ("free", freeImpl),
-    ("strlen", strlenImpl),
-    ("atoi", atoiImpl)
+primitives :: [(String, PrimFunc)]
+primitives = 
+    [ ("printf", printfImpl)
+    , ("scanf", scanfImpl)
+    , ("strlen", strlenImpl)
+    , ("atoi", atoiImpl)
     ]
 
-printfImpl :: [CValue] -> CEval CValue
-printfImpl (CString fmt : args) = do
-    liftIO $ putStr $ formatString fmt args
-    return $ CInt 0
-printfImpl _ = throwError $ CTypeError "printf: invalid arguments"
+initPrimitives :: CEnv
+initPrimitives = Map.fromList $ map (\(name, f) -> (name, CVPrimitive f)) primitives
 
-scanfImpl :: [CValue] -> CEval CValue
-scanfImpl [CString fmt, _] = do
-    input <- liftIO getLine
-    case fmt of
-        "%d" -> return $ CInt (read input)
-        "%s" -> return $ CString input
-        _ -> throwError $ CTypeError "scanf: unsupported format"
-scanfImpl _ = throwError $ CTypeError "Invalid arguments to scanf"
+-- Implémentations des primitives
+printfImpl :: PrimFunc
+printfImpl (CVString fmt : args) = do
+    let formatted = formatString fmt args
+    putStr formatted
+    hFlush stdout
+    return $ Right CVVoid
+printfImpl args = do
+    mapM_ (\arg -> do
+        putStr (show arg)
+        hFlush stdout) args
+    return $ Right CVVoid
 
-mallocImpl :: [CValue] -> CEval CValue
-mallocImpl [CInt size] = return $ CPointer size
-mallocImpl _ = throwError $ CTypeError "malloc: invalid arguments"
+scanfImpl :: PrimFunc
+scanfImpl [CVString _] = do
+    input <- getLine
+    return $ Right $ CVString input
+scanfImpl _ = return $ Left "scanf: format string attendu"
 
-freeImpl :: [CValue] -> CEval CValue
-freeImpl [CPointer _] = return $ CInt 0
-freeImpl _ = throwError $ CTypeError "free: invalid arguments"
+strlenImpl :: PrimFunc
+strlenImpl [CVString s] = return $ Right $ CVInt $ toInteger $ length s
+strlenImpl _ = return $ Left "strlen: string attendu"
 
-strlenImpl :: [CValue] -> CEval CValue
-strlenImpl [CString s] = return $ CInt $ fromIntegral $ length s
-strlenImpl _ = throwError $ CTypeError "strlen: invalid arguments"
+atoiImpl :: PrimFunc
+atoiImpl [CVString s] = case reads s of
+    [(n, "")] -> return $ Right $ CVInt n
+    _ -> return $ Left "atoi: format de nombre invalide"
+atoiImpl _ = return $ Left "atoi: string attendu"
 
-atoiImpl :: [CValue] -> CEval CValue
-atoiImpl [CString s] = return $ CInt $ read s
-atoiImpl _ = throwError $ CTypeError "atoi: invalid arguments"
-
+-- Fonction helper pour formatter les chaînes
 formatString :: String -> [CValue] -> String
-formatString fmt args = format fmt args
-  where
-    format [] _ = []
-    format ('%':'d':rest) (CInt n:args') = show n ++ format rest args'
-    format ('%':'s':rest) (CString s:args') = s ++ format rest args'
-    format ('%':'c':rest) (CChar c:args') = c : format rest args'
-    format (c:rest) args' = c : format rest args'
+formatString [] _ = []
+formatString ('%':c:rest) (arg:args) = case c of
+    'd' -> case arg of
+        CVInt n -> show n ++ formatString rest args
+        _ -> "<?>" ++ formatString rest args
+    's' -> case arg of
+        CVString s -> s ++ formatString rest args
+        _ -> "<?>" ++ formatString rest args
+    'c' -> case arg of
+        CVChar c' -> c' : formatString rest args
+        _ -> '?' : formatString rest args
+    'n' -> '\n' : formatString rest (arg:args)
+    _ -> c : formatString rest (arg:args)
+formatString (c:rest) args = c : formatString rest args
