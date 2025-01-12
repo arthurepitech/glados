@@ -5,7 +5,7 @@ VM = glados-vm
 all: $(INTERPRETER) 
 
 $(INTERPRETER):
-	stack build --copy-bins --local-bin-path . Glados:glados-interpreter
+	stack build --copy-bins --local-bin-path . Glados:glados-interpreter 
 
 $(COMPILER):
 	stack build --copy-bins --local-bin-path . Glados:glados-compiler

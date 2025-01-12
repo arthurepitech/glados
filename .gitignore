@@ -5,6 +5,8 @@ B-FUN-500_GLaDOS_bootstrap2.pdf
 
 deploy_key.pub
 deploy_key
+*history
+*cabal
 
 # Haskell build artifacts
 .stack-work/
@@ -52,3 +54,6 @@ docker-compose.yml
 *.tar.gz
 *.tar.xz
 *.tar.bz2
+.stylish-haskell.yaml
+Glados.cabal
+.stylish-haskell.yaml

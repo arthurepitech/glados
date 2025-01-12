@@ -31,7 +31,6 @@ spec = do
     it "evaluates quoted expressions" $ do
       result <- runEvalTest $ eval (Quote (Number 42))
       result `shouldBe` Right (IntVal 42)
-
     it "evaluates quoted lists" $ do
       result <- runEvalTest $ eval (QuotedList [Number 1, Number 2])
       result `shouldBe` Right (ListVal [IntVal 1, IntVal 2])
@@ -143,3 +142,4 @@ spec = do
                   [Number 1]
         result <- runEvalTest $ eval expr
         result `shouldBe` Left (UnboundVariable "y")
+
