@@ -1,52 +1,80 @@
 name: Glados
 version: 0.1.0.0
+github: "arthurepitech/glados"
+license: BSD3
+author: "Arthur Dos Santos"
+maintainer: "arthur.dos-santos@epitech.eu"
+copyright: "2025 Epitech"
 
 dependencies:
   - base >= 4.7 && < 5
-  - parsec
   - mtl
   - containers
+  - parsec
+  - text
   - transformers
   - haskeline
+  - directory
+  - filepath
+  - bytestring
+  - array
+
+ghc-options:
+  - -Wall
+  - -Wcompat
+  - -Widentities
+  - -Wincomplete-record-updates
+  - -Wincomplete-uni-patterns
+  - -Wmissing-export-lists
+  - -Wmissing-home-modules
+  - -Wpartial-fields
+  - -Wredundant-constraints
 
 library:
   source-dirs: src
   exposed-modules:
-    - Common.Types
-    - Common.Utils
-    - Common.Environment.Types
-    - Common.Primitives
-    - Interpreter.Environment
-    - Interpreter.Evaluator
-    - Interpreter.Parser
+    - Language.C.Types
+    - Language.C.Parser
+    - Language.C.Evaluator
+    - Language.C.Primitives
+    - Language.C.Include
+    - Language.C.Interpreter
+    - Language.Lisp.Types
+    - Language.Lisp.Parser
+    - Language.Lisp.Evaluator
+    - Language.Lisp.Primitives
+    - Language.Lisp.Interpreter
     - Interpreter.Main
 
 executables:
   glados-interpreter:
     main: Main.hs
     source-dirs: app
+    ghc-options:
+      - -threaded
+      - -rtsopts
+      - -with-rtsopts=-N
     dependencies:
       - Glados
-    ghc-options:
-      - -Wall
-      - -O2
+      - mtl
+      - containers
+      - parsec
+      - text
+      - transformers
+      - haskeline
+      - directory
+      - filepath
+      - bytestring
+      - array
 
 tests:
   Glados-test:
     main: Spec.hs
     source-dirs: test
+    ghc-options:
+      - -threaded
+      - -rtsopts
+      - -with-rtsopts=-N
     dependencies:
       - Glados
       - hspec
-      - QuickCheck
-    other-modules:
-      - TestHelper
-      - Common.SecuritySpec
-      - Common.TypesSpec
-      - Interpreter.BuiltinsSpec
-      - Interpreter.EnvironmentSpec
-      - Interpreter.EvaluatorSpec
-      - Interpreter.ParserSpec
-    ghc-options:
-      - -Wall
-      - -threaded

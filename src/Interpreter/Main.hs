@@ -1,138 +1,97 @@
-module Interpreter.Main (main) where
+module Interpreter.Main where
 
-import Common.Environment.Types (defineVar, lookupVar)
-import Common.Types
-import Control.Monad.Except
-import Control.Monad.Reader
-import Data.List (isPrefixOf)
-import Interpreter.Environment  (initializeEnv)
-import Interpreter.Evaluator    (eval)
-import Interpreter.Parser       (parseExpr, parseProgram, sexprToExpr)
-import System.Exit
+import System.Environment (getArgs)
 import System.IO
-import System.Console.Haskeline
+import System.Exit (exitSuccess)
+import Control.Monad (forever)
+import qualified Language.C.Interpreter as C
+import qualified Language.Lisp.Interpreter as Lisp
 
-handleError :: TypeError -> String
-handleError (TypeMismatch expected got) =
-    "Type error: expected " ++ expected ++ " but got " ++ got
-handleError (UnboundVariable var) =
-    "Unbound variable: " ++ var
-handleError (InvalidArguments msg) =
-    "Error: " ++ msg
-handleError DivisionByZero =
-    "Error: division by zero"
-handleError EmptyList =
-    "Error: empty list"
-handleError (NotAFunction t) =
-    "Error: expected function but got " ++ t
-handleError (InvalidExpression msg) =
-    "Invalid expression: " ++ msg
-handleError (Default msg) =
-    "Error: " ++ msg
+data Language = C | Lisp deriving Show
 
--- Fonction pour évaluer une seule ligne
-evalLine :: EvalContext -> String -> IO ()
-evalLine ctx line = do
-    case parseExpr line of
-        Left err -> hPutStrLn stderr $ "Syntax error: " ++ show err
-        Right sexpr -> 
-            case sexprToExpr sexpr of
-                Left err -> hPutStrLn stderr $ "Conversion error: " ++ err
-                Right expr -> do
-                    result <- runExceptT $ runReaderT (eval expr) ctx
-                    case result of
-                        Left err -> hPutStrLn stderr $ handleError err
-                        Right val -> print val
+-- Menu principal
+showMenu :: IO Language
+showMenu = do
+    putStrLn "\nGlados Language Interpreter"
+    putStrLn "=========================="
+    putStrLn "1. C"
+    putStrLn "2. Lisp"
+    putStrLn "3. Exit"
+    putStr "Choose a language (1-3): "
+    hFlush stdout
+    choice <- getLine
+    case choice of
+        "1" -> return C
+        "2" -> return Lisp
+        "3" -> exitSuccess
+        _ -> do
+            putStrLn "Invalid choice. Please try again."
+            showMenu
 
--- Fonction pour évaluer un programme complet
-evalProgram :: EvalContext -> String -> IO ()
-evalProgram ctx input = do
-    case parseProgram input of
-        Left err -> do
-            hPutStrLn stderr $ "Syntax error: " ++ show err
-            exitWith (ExitFailure 84)
-        Right sexprs ->
-            case mapM sexprToExpr sexprs of
-                Left err -> do
-                    hPutStrLn stderr $ "Conversion error: " ++ err
-                    exitWith (ExitFailure 84)
-                Right exprs -> forM_ exprs $ \expr -> do
-                    result <- runExceptT $ runReaderT (eval expr) ctx
-                    case result of
-                        Left err -> hPutStrLn stderr $ handleError err
-                        Right val -> print val
+-- Menu spécifique à chaque langage
+languageMenu :: Language -> IO ()
+languageMenu lang = do
+    putStrLn $ "\n" ++ show lang ++ " Interpreter"
+    putStrLn "=================="
+    putStrLn "1. Interactive mode"
+    putStrLn "2. Load file"
+    putStrLn "3. Back to main menu"
+    putStr "Choose an option (1-3): "
+    hFlush stdout
+    choice <- getLine
+    case (lang, choice) of
+        (C, "1") -> C.runRepl
+        (Lisp, "1") -> Lisp.runRepl
+        (C, "2") -> do
+            putStr "Enter file path: "
+            hFlush stdout
+            file <- getLine
+            C.runFile file
+        (Lisp, "2") -> do
+            putStr "Enter file path: "
+            hFlush stdout
+            file <- getLine
+            content <- readFile file
+            Lisp.runFile file content
+        (_, "3") -> return ()
+        _ -> do
+            putStrLn "Invalid choice. Please try again."
+            languageMenu lang
 
--- REPL avec historique et auto-complétion
-repl :: EvalContext -> InputT IO ()
-repl ctx = do
-    minput <- getInputLine "glados> "
-    case minput of
-        Nothing -> outputStrLn "\nGoodbye!"  -- Ctrl-D
-        Just input -> case input of
-            ":q" -> outputStrLn "Goodbye!"
-            ":quit" -> outputStrLn "Goodbye!"
-            ":exit" -> outputStrLn "Goodbye!"
-            _ -> do
-                when (not $ null input) $ liftIO $ evalLine ctx input
-                repl ctx
+-- Boucle principale du menu
+menuLoop :: IO ()
+menuLoop = forever $ do
+    lang <- showMenu
+    languageMenu lang
 
--- Liste des mots-clés et fonctions disponibles
-completions :: [String]
-completions = 
-    -- Fonctions primitives
-    [ "car", "cdr", "cons", "list", "append", "length"
-    , "null?", "list?", "symbol?", "fact", "map"
-    , "make-list", "set-car!"
-    -- Opérateurs
-    , "+", "-", "*", "div", "mod", "!="
-    , "eq?", "<", ">", "<=", ">="
-    -- Booléens
-    , "not", "and", "or"
-    -- Chaînes
-    , "string-append", "string-length"
-    -- Mots-clés
-    , "define", "lambda", "if", "quote"
-    ]
+-- Traitement des arguments en ligne de commande
+handleArgs :: [String] -> IO ()
+handleArgs args = case args of
+    ["-c"] -> C.runRepl
+    ["-lisp"] -> do
+        contents <- getContents
+        Lisp.runFile "-" contents
+    ["-c", file] -> C.runFile file
+    ["-lisp", file] -> do
+        contents <- readFile file
+        Lisp.runFile file contents
+    _ -> do
+        putStrLn "Usage: glados-interpreter [-c|-lisp] [file]"
+        putStrLn "  -c            Use C interpreter"
+        putStrLn "  -lisp         Use Lisp interpreter"
+        putStrLn "  [file]        Optional input file"
+        putStrLn "  No args       Launch interactive menu"
+        putStrLn "\nExamples:"
+        putStrLn "  glados-interpreter -c file.c"
+        putStrLn "  glados-interpreter -lisp file.scm"
+        putStrLn "  cat file.c | glados-interpreter -c"
+        putStrLn "  cat file.scm | glados-interpreter -lisp"
 
--- Fonction d'auto-complétion améliorée
-completeFunc :: CompletionFunc IO
-completeFunc = completeWord Nothing " \t()" findCompletion
-  where
-    findCompletion :: String -> IO [Completion]
-    findCompletion str = do
-        let matches = filter (str `isPrefixOf`) completions
-        return $ map mkCompletion matches
-    
-    mkCompletion :: String -> Completion
-    mkCompletion str = Completion 
-        { replacement = str
-        , display = str
-        , isFinished = False
-        }
-
--- Configuration de Haskeline
-settings :: Settings IO
-settings = Settings
-    { complete = completeFunc
-    , historyFile = Just ".glados_history"
-    , autoAddHistory = True
-    }
-
--- Fonction principale
+-- Point d'entrée principal
 main :: IO ()
 main = do
-    env <- initializeEnv eval
-    let ctx = EvalContext env 0
-    
-    -- Vérifie si l'entrée vient d'un pipe ou est interactive
-    isPipe <- hIsTerminalDevice stdin
-    if not isPipe
-        then do
-            -- Mode pipe : lit tout l'input
-            input <- getContents
-            evalProgram ctx input
-        else do
-            -- Mode interactif : lance le REPL avec historique
-            putStrLn "Welcome to Glados REPL!"
-            putStrLn "Type :q, :quit, or :exit to quit"
-            runInputT settings $ repl ctx
+    hSetBuffering stdout NoBuffering
+    args <- getArgs
+    if null args
+        then menuLoop
+        else handleArgs args
