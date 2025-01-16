@@ -16,19 +16,20 @@ eval (PyVar name) = do
     case Map.lookup name env of
         Just val -> return val
         Nothing -> throwError $ "Variable '" ++ name ++ "' is not defined"
-eval (PyBinOp "+" left right) = do
+eval (PyBinOp op left right) = do
     lval <- eval left
     rval <- eval right
-    case (lval, rval) of
-        (PyString s1, PyString s2) -> return $ PyString (s1 ++ s2)
-        (PyInt n1, PyInt n2) -> return $ PyInt (n1 + n2)
-        _ -> throwError "Unsupported operand types for +"
-eval (PyBinOp "-" left right) = do
-    lval <- eval left
-    rval <- eval right
-    case (lval, rval) of
-        (PyInt n1, PyInt n2) -> return $ PyInt (n1 - n2)
-        _ -> throwError "Unsupported operand types for -"
+    case (op, lval, rval) of
+        ("+", PyString s1, PyString s2) -> return $ PyString (s1 ++ s2)
+        ("+", PyInt n1, PyInt n2) -> return $ PyInt (n1 + n2)
+        ("-", PyInt n1, PyInt n2) -> return $ PyInt (n1 - n2)
+        ("*", PyInt n1, PyInt n2) -> return $ PyInt (n1 * n2)
+        ("*", PyString s, PyInt n) -> return $ PyString (concat $ replicate (fromInteger n) s)
+        ("*", PyInt n, PyString s) -> return $ PyString (concat $ replicate (fromInteger n) s)
+        ("/", PyInt n1, PyInt n2) 
+            | n2 == 0 -> throwError "Division by zero"
+            | otherwise -> return $ PyInt (n1 `div` n2)
+        _ -> throwError $ "Unsupported operand types for " ++ op
 eval (PyFuncCall "print" args) = do
     vals <- mapM eval args
     liftIO $ do
