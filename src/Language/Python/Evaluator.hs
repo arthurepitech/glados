@@ -16,6 +16,19 @@ eval (PyVar name) = do
     case Map.lookup name env of
         Just val -> return val
         Nothing -> throwError $ "Variable '" ++ name ++ "' is not defined"
+eval (PyBinOp "+" left right) = do
+    lval <- eval left
+    rval <- eval right
+    case (lval, rval) of
+        (PyString s1, PyString s2) -> return $ PyString (s1 ++ s2)
+        (PyInt n1, PyInt n2) -> return $ PyInt (n1 + n2)
+        _ -> throwError "Unsupported operand types for +"
+eval (PyBinOp "-" left right) = do
+    lval <- eval left
+    rval <- eval right
+    case (lval, rval) of
+        (PyInt n1, PyInt n2) -> return $ PyInt (n1 - n2)
+        _ -> throwError "Unsupported operand types for -"
 eval (PyFuncCall "print" args) = do
     vals <- mapM eval args
     liftIO $ do

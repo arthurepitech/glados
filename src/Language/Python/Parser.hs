@@ -28,9 +28,32 @@ skipSpaces = skipMany (try whitespace <|> try comment <|> try lineEnd)
 parseExpr :: Parser PyExpr
 parseExpr = do
     skipSpaces
-    expr <- try parseFuncCall <|> parseLiteral <|> parseVariable
+    expr <- try parseBinaryOp 
+        <|> try parseFuncCall 
+        <|> try parseLiteral 
+        <|> parseVariable
     skipSpaces
     return expr
+
+parseBinaryOp :: Parser PyExpr
+parseBinaryOp = chainl1 parseExpr2 parseOp
+  where
+    parseExpr2 = try parseFuncCall 
+        <|> try parseLiteral 
+        <|> parseVariable
+    parseOp = do
+        skipSpaces
+        op <- parseOperator
+        skipSpaces
+        return $ PyBinOp op
+
+parseOperator :: Parser String
+parseOperator = choice [
+    try (string "+"),
+    try (string "-"),
+    try (string "*"),
+    try (string "/")
+    ]
 
 parseLiteral :: Parser PyExpr
 parseLiteral = PyLit <$> (parseNumber <|> parseString <|> parseBool <|> parseNone)
@@ -65,7 +88,7 @@ parseFuncCall :: Parser PyExpr
 parseFuncCall = do
     name <- parseIdentifier
     _ <- char '('
-    args <- parseArgs
+    args <- sepBy parseExpr (char ',' >> skipSpaces)
     _ <- char ')'
     return $ PyFuncCall name args
   where
@@ -73,14 +96,13 @@ parseFuncCall = do
         first <- letter
         rest <- many (alphaNum <|> char '_')
         return (first:rest)
-    
-    parseArgs = sepBy parseExpr (char ',' >> skipSpaces)
 
--- Parser pour un programme Python complet (plusieurs expressions)
+-- Parser pour un programme Python complet
 parseProgram :: Parser [PyExpr]
 parseProgram = do
     skipSpaces
-    exprs <- sepEndBy parseExpr skipSpaces
+    exprs <- sepBy parseExpr skipSpaces
+    skipSpaces
     eof
     return exprs
 
