@@ -6,28 +6,52 @@ cabal-version: 1.12
 
 name:           Glados
 version:        0.1.0.0
+homepage:       https://github.com/arthurepitech/glados#readme
+bug-reports:    https://github.com/arthurepitech/glados/issues
+author:         Arthur Dos Santos
+maintainer:     arthur.dos-santos@epitech.eu
+copyright:      2025 Epitech
+license:        BSD3
 build-type:     Simple
+
+source-repository head
+  type: git
+  location: https://github.com/arthurepitech/glados
 
 library
   exposed-modules:
-      Common.Types
-      Common.Utils
-      Common.Environment.Types
-      Common.Primitives
-      Interpreter.Environment
-      Interpreter.Evaluator
-      Interpreter.Parser
+      Language.C.Types
+      Language.C.Parser
+      Language.C.Evaluator
+      Language.C.Primitives
+      Language.C.Include
+      Language.C.Interpreter
+      Language.Lisp.Types
+      Language.Lisp.Parser
+      Language.Lisp.Evaluator
+      Language.Lisp.Primitives
+      Language.Lisp.Interpreter
       Interpreter.Main
+      Language.Python.Types
+      Language.Python.Parser
+      Language.Python.Evaluator
+      Language.Python.Interpreter
   other-modules:
       Paths_Glados
   hs-source-dirs:
       src
+  ghc-options: -Wall -Wcompat -Widentities -Wincomplete-record-updates -Wincomplete-uni-patterns -Wmissing-export-lists -Wmissing-home-modules -Wpartial-fields -Wredundant-constraints
   build-depends:
-      base >=4.7 && <5
+      array
+    , base >=4.7 && <5
+    , bytestring
     , containers
+    , directory
+    , filepath
     , haskeline
     , mtl
     , parsec
+    , text
     , transformers
   default-language: Haskell2010
 
@@ -37,14 +61,19 @@ executable glados-interpreter
       Paths_Glados
   hs-source-dirs:
       app
-  ghc-options: -Wall -O2
+  ghc-options: -Wall -Wcompat -Widentities -Wincomplete-record-updates -Wincomplete-uni-patterns -Wmissing-export-lists -Wmissing-home-modules -Wpartial-fields -Wredundant-constraints -threaded -rtsopts -with-rtsopts=-N
   build-depends:
       Glados
+    , array
     , base >=4.7 && <5
+    , bytestring
     , containers
+    , directory
+    , filepath
     , haskeline
     , mtl
     , parsec
+    , text
     , transformers
   default-language: Haskell2010
 
@@ -52,24 +81,29 @@ test-suite Glados-test
   type: exitcode-stdio-1.0
   main-is: Spec.hs
   other-modules:
-      TestHelper
       Common.SecuritySpec
       Common.TypesSpec
       Interpreter.BuiltinsSpec
       Interpreter.EnvironmentSpec
       Interpreter.EvaluatorSpec
       Interpreter.ParserSpec
+      TestHelper
+      Paths_Glados
   hs-source-dirs:
       test
-  ghc-options: -Wall -threaded
+  ghc-options: -Wall -Wcompat -Widentities -Wincomplete-record-updates -Wincomplete-uni-patterns -Wmissing-export-lists -Wmissing-home-modules -Wpartial-fields -Wredundant-constraints -threaded -rtsopts -with-rtsopts=-N
   build-depends:
       Glados
-    , QuickCheck
+    , array
     , base >=4.7 && <5
+    , bytestring
     , containers
+    , directory
+    , filepath
     , haskeline
     , hspec
     , mtl
     , parsec
+    , text
     , transformers
   default-language: Haskell2010
