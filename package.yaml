@@ -45,6 +45,10 @@ library:
     - Language.Lisp.Primitives
     - Language.Lisp.Interpreter
     - Interpreter.Main
+    - Language.Python.Types
+    - Language.Python.Parser
+    - Language.Python.Evaluator
+    - Language.Python.Interpreter
 
 executables:
   glados-interpreter:

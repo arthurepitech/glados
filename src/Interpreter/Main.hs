@@ -6,8 +6,9 @@ import System.Exit (exitSuccess)
 import Control.Monad (forever)
 import qualified Language.C.Interpreter as C
 import qualified Language.Lisp.Interpreter as Lisp
+import qualified Language.Python.Interpreter as Python
 
-data Language = C | Lisp deriving Show
+data Language = C | Lisp | Python deriving Show
 
 -- Menu principal
 showMenu :: IO Language
@@ -16,14 +17,16 @@ showMenu = do
     putStrLn "=========================="
     putStrLn "1. C"
     putStrLn "2. Lisp"
-    putStrLn "3. Exit"
-    putStr "Choose a language (1-3): "
+    putStrLn "3. Python"
+    putStrLn "4. Exit"
+    putStr "Choose a language (1-4): "
     hFlush stdout
     choice <- getLine
     case choice of
         "1" -> return C
         "2" -> return Lisp
-        "3" -> exitSuccess
+        "3" -> return Python
+        "4" -> exitSuccess
         _ -> do
             putStrLn "Invalid choice. Please try again."
             showMenu
@@ -53,6 +56,13 @@ languageMenu lang = do
             file <- getLine
             content <- readFile file
             Lisp.runFile file content
+        (Python, "1") -> Python.runRepl
+        (Python, "2") -> do
+            putStr "Enter file path: "
+            hFlush stdout
+            file <- getLine
+            content <- readFile file
+            Python.runFile file content
         (_, "3") -> return ()
         _ -> do
             putStrLn "Invalid choice. Please try again."
@@ -71,14 +81,19 @@ handleArgs args = case args of
     ["-lisp"] -> do
         contents <- getContents
         Lisp.runFile "-" contents
+    ["-python"] -> Python.runRepl
     ["-c", file] -> C.runFile file
     ["-lisp", file] -> do
         contents <- readFile file
         Lisp.runFile file contents
+    ["-python", file] -> do
+        contents <- readFile file
+        Python.runFile file contents
     _ -> do
-        putStrLn "Usage: glados-interpreter [-c|-lisp] [file]"
+        putStrLn "Usage: glados-interpreter [-c|-lisp|-python] [file]"
         putStrLn "  -c            Use C interpreter"
         putStrLn "  -lisp         Use Lisp interpreter"
+        putStrLn "  -python       Use Python interpreter"
         putStrLn "  [file]        Optional input file"
         putStrLn "  No args       Launch interactive menu"
         putStrLn "\nExamples:"
