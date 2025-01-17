@@ -55,20 +55,41 @@ parseOperator = choice [
     try (string "/")
     ]
 
+-- Parser pour les listes
+parseList :: Parser PyValue
+parseList = do
+    char '['
+    skipSpaces
+    elements <- sepBy parseValue (char ',' >> skipSpaces)
+    skipSpaces
+    char ']'
+    return $ PyList elements
+
+-- Parser pour les valeurs Python
+parseValue :: Parser PyValue
+parseValue = try parseString
+    <|> try parseNumber
+    <|> try parseBool
+    <|> try parseNone
+    <|> parseList
+
+-- Parser pour les littéraux
 parseLiteral :: Parser PyExpr
-parseLiteral = PyLit <$> (parseNumber <|> parseString <|> parseBool <|> parseNone)
+parseLiteral = do
+    val <- parseValue
+    return $ PyLit val
+
+parseString :: Parser PyValue
+parseString = do
+    char '"'
+    s <- many (noneOf "\"")
+    char '"'
+    return $ PyString s
 
 parseNumber :: Parser PyValue
 parseNumber = do
     digits <- many1 digit
     return $ PyInt (read digits)
-
-parseString :: Parser PyValue
-parseString = do
-    char '"'
-    content <- many (noneOf "\"")
-    char '"'
-    return $ PyString content
 
 parseBool :: Parser PyValue
 parseBool = do
