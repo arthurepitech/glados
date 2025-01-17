@@ -22,10 +22,11 @@ eval (PyBinOp op left right) = do
     case (op, lval, rval) of
         ("+", PyString s1, PyString s2) -> return $ PyString (s1 ++ s2)
         ("+", PyInt n1, PyInt n2) -> return $ PyInt (n1 + n2)
+        ("+", PyList l1, PyList l2) -> return $ PyList (l1 ++ l2)
         ("-", PyInt n1, PyInt n2) -> return $ PyInt (n1 - n2)
         ("*", PyInt n1, PyInt n2) -> return $ PyInt (n1 * n2)
         ("*", PyString s, PyInt n) -> return $ PyString (concat $ replicate (fromInteger n) s)
-        ("*", PyInt n, PyString s) -> return $ PyString (concat $ replicate (fromInteger n) s)
+        ("*", PyList l, PyInt n) -> return $ PyList (concat $ replicate (fromInteger n) l)
         ("/", PyInt n1, PyInt n2) 
             | n2 == 0 -> throwError "Division by zero"
             | otherwise -> return $ PyInt (n1 `div` n2)
