@@ -20,17 +20,6 @@ source-repository head
 
 library
   exposed-modules:
-      Language.C.Types
-      Language.C.Parser
-      Language.C.Evaluator
-      Language.C.Primitives
-      Language.C.Include
-      Language.C.Interpreter
-      Language.Lisp.Types
-      Language.Lisp.Parser
-      Language.Lisp.Evaluator
-      Language.Lisp.Primitives
-      Language.Lisp.Interpreter
       Interpreter.Main
       Language.Python.Types
       Language.Python.Parser
@@ -81,13 +70,6 @@ test-suite Glados-test
   type: exitcode-stdio-1.0
   main-is: Spec.hs
   other-modules:
-      Common.SecuritySpec
-      Common.TypesSpec
-      Interpreter.BuiltinsSpec
-      Interpreter.EnvironmentSpec
-      Interpreter.EvaluatorSpec
-      Interpreter.ParserSpec
-      TestHelper
       Paths_Glados
   hs-source-dirs:
       test

@@ -5,9 +5,15 @@ module Language.Python.Evaluator
 
 import Control.Monad.Reader
 import Control.Monad.Except
-import Control.Monad.IO.Class (liftIO)
 import qualified Data.Map as Map
 import Language.Python.Types
+    ( PyValue(..)    -- Importe tous les constructeurs de PyValue
+    , PyExpr(..)     -- Importe tous les constructeurs de PyExpr
+    , PyEnv          -- Type pour l'environnement
+    , PyEval         -- Type pour l'évaluateur
+    , mkPyFunction   -- Fonction utilitaire
+    )
+import Control.Monad.IO.Class (liftIO)
 
 eval :: PyExpr -> PyEval PyValue
 eval (PyLit val) = return val
@@ -16,33 +22,88 @@ eval (PyVar name) = do
     case Map.lookup name env of
         Just val -> return val
         Nothing -> throwError $ "Variable '" ++ name ++ "' is not defined"
+eval (PyAssign varName expr) = do
+    val <- eval expr
+    env <- ask
+    let newEnv = Map.insert varName val env
+    local (const newEnv) (return val)
+eval (PyFuncDef funcName funcParams funcBody) = do
+    env <- ask
+    let func = mkPyFunction funcParams funcBody env
+    let newEnv = Map.insert funcName func env
+    local (const newEnv) (return PyNone)
 eval (PyBinOp op left right) = do
     lval <- eval left
     rval <- eval right
     case (op, lval, rval) of
-        ("+", PyString s1, PyString s2) -> return $ PyString (s1 ++ s2)
         ("+", PyInt n1, PyInt n2) -> return $ PyInt (n1 + n2)
+        ("+", PyFloat f1, PyFloat f2) -> return $ PyFloat (f1 + f2)
+        ("+", PyInt n1, PyFloat f2) -> return $ PyFloat (fromIntegral n1 + f2)
+        ("+", PyFloat f1, PyInt n2) -> return $ PyFloat (f1 + fromIntegral n2)
+        ("+", PyString s1, PyString s2) -> return $ PyString (s1 ++ s2)
         ("+", PyList l1, PyList l2) -> return $ PyList (l1 ++ l2)
         ("-", PyInt n1, PyInt n2) -> return $ PyInt (n1 - n2)
+        ("-", PyFloat f1, PyFloat f2) -> return $ PyFloat (f1 - f2)
         ("*", PyInt n1, PyInt n2) -> return $ PyInt (n1 * n2)
+        ("*", PyFloat f1, PyFloat f2) -> return $ PyFloat (f1 * f2)
         ("*", PyString s, PyInt n) -> return $ PyString (concat $ replicate (fromInteger n) s)
         ("*", PyList l, PyInt n) -> return $ PyList (concat $ replicate (fromInteger n) l)
         ("/", PyInt n1, PyInt n2) 
             | n2 == 0 -> throwError "Division by zero"
-            | otherwise -> return $ PyInt (n1 `div` n2)
+            | otherwise -> return $ PyFloat (fromIntegral n1 / fromIntegral n2)
+        ("/", PyFloat f1, PyFloat f2)
+            | f2 == 0 -> throwError "Division by zero"
+            | otherwise -> return $ PyFloat (f1 / f2)
+        ("==", _, _) -> return $ PyBool (lval == rval)
+        ("!=", _, _) -> return $ PyBool (lval /= rval)
+        ("<", PyInt n1, PyInt n2) -> return $ PyBool (n1 < n2)
+        ("<", PyFloat f1, PyFloat f2) -> return $ PyBool (f1 < f2)
+        (">", PyInt n1, PyInt n2) -> return $ PyBool (n1 > n2)
+        (">", PyFloat f1, PyFloat f2) -> return $ PyBool (f1 > f2)
+        ("<=", PyInt n1, PyInt n2) -> return $ PyBool (n1 <= n2)
+        ("<=", PyFloat f1, PyFloat f2) -> return $ PyBool (f1 <= f2)
+        (">=", PyInt n1, PyInt n2) -> return $ PyBool (n1 >= n2)
+        (">=", PyFloat f1, PyFloat f2) -> return $ PyBool (f1 >= f2)
         _ -> throwError $ "Unsupported operand types for " ++ op
-eval (PyFuncCall "print" args) = do
-    vals <- mapM eval args
-    liftIO $ do
-        mapM_ (\val -> putStr (show val)) vals
-        putStrLn ""
-    return PyNone
-eval (PyFuncCall name _) = do
+eval (PyFuncCall funcName args) = do
     env <- ask
-    case Map.lookup name env of
-        Just (PyPrimFunc _) -> throwError $ "Function '" ++ name ++ "' not implemented yet"
-        Just _ -> throwError $ "'" ++ name ++ "' is not callable"
-        Nothing -> throwError $ "Function '" ++ name ++ "' is not defined"
+    case Map.lookup funcName env of
+        Just (PyFunction funcParams funcBody funcClosure) -> do
+            if length funcParams /= length args
+                then throwError $ "Function '" ++ funcName ++ "' expects " ++ show (length funcParams) ++ " arguments"
+                else do
+                    argVals <- mapM eval args
+                    let funcEnv = foldr (\(p, v) acc -> Map.insert p v acc) funcClosure (zip funcParams argVals)
+                    result <- local (const funcEnv) (eval funcBody)
+                    case result of
+                        PyNone -> return PyNone
+                        _ -> return result
+        Just (PyPrimFunc "print") -> do
+            vals <- mapM eval args
+            liftIO $ do
+                mapM_ (\val -> putStr (show val ++ " ")) vals
+                putStrLn ""
+            return PyNone
+        Just (PyPrimFunc _) -> throwError $ "Function '" ++ funcName ++ "' not implemented yet"
+        Just _ -> throwError $ "'" ++ funcName ++ "' is not callable"
+        Nothing -> throwError $ "Function '" ++ funcName ++ "' is not defined"
+eval (PyBlock exprs) = do
+    env <- ask
+    foldM (\_ expr -> do
+        val <- local (const env) (eval expr)
+        case val of
+            returnVal@(PyReturnValue _) -> return returnVal
+            _ -> return val
+        ) PyNone exprs
+eval (PyReturn expr) = do
+    val <- eval expr
+    return $ PyReturnValue val
+eval (PyUnaryOp "-" expr) = do
+    val <- eval expr
+    case val of
+        PyInt n -> return $ PyInt (-n)
+        PyFloat f -> return $ PyFloat (-f)
+        _ -> throwError "Unsupported operand type for unary -"
 eval _ = throwError "Not implemented yet"
 
 evalPyExpr :: PyExpr -> PyEnv -> IO (Either String PyValue)
