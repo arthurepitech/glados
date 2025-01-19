@@ -33,17 +33,6 @@ ghc-options:
 library:
   source-dirs: src
   exposed-modules:
-    - Language.C.Types
-    - Language.C.Parser
-    - Language.C.Evaluator
-    - Language.C.Primitives
-    - Language.C.Include
-    - Language.C.Interpreter
-    - Language.Lisp.Types
-    - Language.Lisp.Parser
-    - Language.Lisp.Evaluator
-    - Language.Lisp.Primitives
-    - Language.Lisp.Interpreter
     - Interpreter.Main
     - Language.Python.Types
     - Language.Python.Parser

@@ -3,7 +3,7 @@ print(42)                    # Affiche: 42
 print(10 + 5)               # Affiche: 15
 print(20 - 3)               # Affiche: 17
 print(4 * 3)                # Affiche: 12
-print(10 / 2)               # Affiche: 5
+print(10 / 3)                # Affiche: 3.3333333333333335
 
 # Test des chaînes de caractères
 print("Hello from Python!")  # Affiche: Hello from Python!
@@ -17,3 +17,4 @@ print([0] * 3)              # Affiche: [0, 0, 0]
 
 # Test de la division par zéro (gestion d'erreur)
 print(10 / 0)               # Error: Division by zero
+

@@ -1,132 +1,158 @@
 module Language.Python.Parser
     ( parsePython
-    , parseExpr
-    , parseProgram
+    , expr
+    , program
     ) where
 
 import Text.ParserCombinators.Parsec hiding (spaces)
-import Control.Monad (void)
+import Text.ParserCombinators.Parsec.Expr
+import Control.Monad (void, when)
 import Language.Python.Types
+import qualified Text.ParserCombinators.Parsec.Token as P
+import Text.ParserCombinators.Parsec.Language (emptyDef)
 
--- Espaces et commentaires
-whitespace :: Parser ()
-whitespace = void $ many1 $ oneOf " \t\r"
+-- Configuration du lexer Python
+pythonDef = emptyDef
+    { P.commentStart   = "\"\"\""
+    , P.commentEnd     = "\"\"\""
+    , P.commentLine    = "#"
+    , P.nestedComments = True
+    , P.identStart     = letter <|> char '_'
+    , P.identLetter    = alphaNum <|> char '_'
+    , P.reservedNames  = ["def", "return", "True", "False", "None"]
+    , P.reservedOpNames = ["+", "-", "*", "/", "="]
+    }
 
-lineEnd :: Parser ()
-lineEnd = void $ char '\n'
+lexer = P.makeTokenParser pythonDef
 
-comment :: Parser ()
-comment = do
-    _ <- char '#'
-    skipMany (noneOf "\n")
-    return ()
+-- Extracteurs de tokens
+identifier = P.identifier lexer
+reserved   = P.reserved lexer
+reservedOp = P.reservedOp lexer
+integer    = P.integer lexer
+float      = P.float lexer
+stringLit  = P.stringLiteral lexer
+parens     = P.parens lexer
+brackets   = P.brackets lexer
+whiteSpace = P.whiteSpace lexer
+comma      = P.comma lexer
 
-skipSpaces :: Parser ()
-skipSpaces = skipMany (try whitespace <|> try comment <|> try lineEnd)
+-- Gestion des espaces et nouvelles lignes
+endLine :: Parser ()
+endLine = void $ many1 (char '\n')
 
--- Parser de base pour les expressions Python
-parseExpr :: Parser PyExpr
-parseExpr = do
-    skipSpaces
-    expr <- try parseBinaryOp 
-        <|> try parseFuncCall 
-        <|> try parseLiteral 
-        <|> parseVariable
-    skipSpaces
-    return expr
-
-parseBinaryOp :: Parser PyExpr
-parseBinaryOp = chainl1 parseExpr2 parseOp
+-- Expressions
+expr :: Parser PyExpr
+expr = buildExpressionParser operators term <?> "expression"
   where
-    parseExpr2 = try parseFuncCall 
-        <|> try parseLiteral 
-        <|> parseVariable
-    parseOp = do
-        skipSpaces
-        op <- parseOperator
-        skipSpaces
-        return $ PyBinOp op
+    operators = [ [Prefix (reservedOp "-" >> return (PyUnaryOp "-"))]
+                , [Infix (reservedOp "*" >> return (PyBinOp "*")) AssocLeft,
+                   Infix (reservedOp "/" >> return (PyBinOp "/")) AssocLeft]
+                , [Infix (reservedOp "+" >> return (PyBinOp "+")) AssocLeft,
+                   Infix (reservedOp "-" >> return (PyBinOp "-")) AssocLeft]
+                ]
 
-parseOperator :: Parser String
-parseOperator = choice [
-    try (string "+"),
-    try (string "-"),
-    try (string "*"),
-    try (string "/")
-    ]
+term :: Parser PyExpr
+term = try functionCall
+    <|> try variable
+    <|> literal
+    <|> parens expr
 
--- Parser pour les listes
-parseList :: Parser PyValue
-parseList = do
-    char '['
-    skipSpaces
-    elements <- sepBy parseValue (char ',' >> skipSpaces)
-    skipSpaces
-    char ']'
-    return $ PyList elements
+-- Valeurs littérales
+literal :: Parser PyExpr
+literal = PyLit <$> (
+    try (PyFloat <$> float)
+    <|> try (PyInt <$> integer)
+    <|> try (PyString <$> stringLit)
+    <|> try (PyBool True <$ reserved "True")
+    <|> try (PyBool False <$ reserved "False")
+    <|> try (PyNone <$ reserved "None")
+    <|> try (PyList <$> brackets (sepBy literalValue comma))
+    )
+  where
+    literalValue = do
+        e <- expr
+        case e of
+            PyLit v -> return v
+            _ -> fail "Expected literal value in list"
 
--- Parser pour les valeurs Python
-parseValue :: Parser PyValue
-parseValue = try parseString
-    <|> try parseNumber
-    <|> try parseBool
-    <|> try parseNone
-    <|> parseList
+-- Variables et assignations
+variable :: Parser PyExpr
+variable = PyVar <$> identifier
 
--- Parser pour les littéraux
-parseLiteral :: Parser PyExpr
-parseLiteral = do
-    val <- parseValue
-    return $ PyLit val
+assignment :: Parser PyExpr
+assignment = do
+    name <- identifier
+    whiteSpace
+    reservedOp "="
+    whiteSpace
+    value <- expr
+    return $ PyAssign name value
 
-parseString :: Parser PyValue
-parseString = do
-    char '"'
-    s <- many (noneOf "\"")
-    char '"'
-    return $ PyString s
+-- Fonctions
+functionDef :: Parser PyExpr
+functionDef = do
+    whiteSpace
+    reserved "def"
+    name <- identifier
+    params <- parens (sepBy identifier comma)
+    whiteSpace
+    char ':'
+    endLine
+    body <- indentedBlock
+    return $ PyFuncDef name params body
 
-parseNumber :: Parser PyValue
-parseNumber = do
-    digits <- many1 digit
-    return $ PyInt (read digits)
-
-parseBool :: Parser PyValue
-parseBool = do
-    val <- string "True" <|> string "False"
-    return $ PyBool (val == "True")
-
-parseNone :: Parser PyValue
-parseNone = string "None" >> return PyNone
-
-parseVariable :: Parser PyExpr
-parseVariable = do
-    first <- letter
-    rest <- many (alphaNum <|> char '_')
-    return $ PyVar (first:rest)
-
-parseFuncCall :: Parser PyExpr
-parseFuncCall = do
-    name <- parseIdentifier
-    _ <- char '('
-    args <- sepBy parseExpr (char ',' >> skipSpaces)
-    _ <- char ')'
+functionCall :: Parser PyExpr
+functionCall = do
+    name <- identifier
+    args <- parens (sepBy expr comma)
     return $ PyFuncCall name args
-  where
-    parseIdentifier = do
-        first <- letter
-        rest <- many (alphaNum <|> char '_')
-        return (first:rest)
 
--- Parser pour un programme Python complet
-parseProgram :: Parser [PyExpr]
-parseProgram = do
-    skipSpaces
-    exprs <- sepBy parseExpr skipSpaces
-    skipSpaces
+-- Programme complet
+program :: Parser [PyExpr]
+program = do
+    whiteSpace
+    stmts <- many (try functionDef <|> try statement)
     eof
-    return exprs
+    return stmts
+
+-- Instructions
+statement :: Parser PyExpr
+statement = do
+    whiteSpace
+    stmt <- try assignment
+        <|> try functionCall
+        <|> expr
+    optional endLine
+    return stmt
+
+-- Gestion des blocs indentés
+indentedBlock :: Parser PyExpr
+indentedBlock = do
+    stmts <- many1 indentedLine
+    return $ if length stmts == 1 
+        then head stmts 
+        else PyBlock stmts
+
+indentedLine :: Parser PyExpr
+indentedLine = do
+    spaces <- many (char ' ')
+    when (length spaces < 4) $ fail "Expected indentation"
+    stmt <- try returnStmt <|> try statement
+    optional endLine
+    return stmt
+
+-- Return statement
+returnStmt :: Parser PyExpr
+returnStmt = do
+    reserved "return"
+    whiteSpace
+    expr <- expr
+    return $ PyReturn expr
 
 -- Point d'entrée principal
 parsePython :: String -> Either ParseError [PyExpr]
-parsePython = parse parseProgram "python"
+parsePython = parse (do
+    result <- program
+    eof
+    return result) "python"
