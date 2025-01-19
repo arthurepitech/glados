@@ -12,8 +12,10 @@ import Language.Python.Types
     , PyEnv          -- Type pour l'environnement
     , PyEval         -- Type pour l'évaluateur
     , mkPyFunction   -- Fonction utilitaire
+    , toFloat        -- Import de toFloat
     )
 import Control.Monad.IO.Class (liftIO)
+{-# LANGUAGE LambdaCase #-}
 
 eval :: PyExpr -> PyEval PyValue
 eval (PyLit val) = return val
@@ -46,7 +48,17 @@ eval (PyBinOp op left right) = do
         ("-", PyFloat f1, PyFloat f2) -> return $ PyFloat (f1 - f2)
         ("*", PyInt n1, PyInt n2) -> return $ PyInt (n1 * n2)
         ("*", PyFloat f1, PyFloat f2) -> return $ PyFloat (f1 * f2)
+        ("*", PyInt n1, PyFloat f2) -> return $ PyFloat (fromIntegral n1 * f2)
+        ("*", PyFloat f1, PyInt n2) -> return $ PyFloat (f1 * fromIntegral n2)
         ("*", PyString s, PyInt n) -> return $ PyString (concat $ replicate (fromInteger n) s)
+        ("*", PyList l, PyInt n) -> return $ PyList (concat $ replicate (fromInteger n) l)
+        ("/", _, _) -> do
+            let f1 = toFloat lval
+            let f2 = toFloat rval
+            if f2 == 0
+                then throwError "Division by zero"
+                else return $ PyFloat (f1 / f2)
+        ("+", PyList l1, PyList l2) -> return $ PyList (l1 ++ l2)
         ("*", PyList l, PyInt n) -> return $ PyList (concat $ replicate (fromInteger n) l)
         ("/", PyInt n1, PyInt n2) 
             | n2 == 0 -> throwError "Division by zero"
@@ -104,6 +116,23 @@ eval (PyUnaryOp "-" expr) = do
         PyInt n -> return $ PyInt (-n)
         PyFloat f -> return $ PyFloat (-f)
         _ -> throwError "Unsupported operand type for unary -"
+eval (PyFString _ parts) = do  -- Ignorer le template car non utilisé
+    evaluatedParts <- mapM eval parts
+    let stringParts = map showPyValue evaluatedParts
+    return $ PyString $ concat stringParts
+  where
+    showPyValue :: PyValue -> String
+    showPyValue (PyString s) = s
+    showPyValue val = show val
+eval (PyPower base exponent) = do  -- Renommé exp en exponent
+    baseVal <- eval base
+    expVal <- eval exponent
+    case (baseVal, expVal) of
+        (PyInt b, PyInt e) -> return $ PyInt (b ^ e)
+        (PyFloat b, PyInt e) -> return $ PyFloat (b ^^ e)
+        (PyInt b, PyFloat e) -> return $ PyFloat (fromIntegral b ** e)
+        (PyFloat b, PyFloat e) -> return $ PyFloat (b ** e)
+        _ -> throwError "Unsupported operand types for **"
 eval _ = throwError "Not implemented yet"
 
 evalPyExpr :: PyExpr -> PyEnv -> IO (Either String PyValue)

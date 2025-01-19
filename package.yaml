@@ -71,3 +71,10 @@ tests:
     dependencies:
       - Glados
       - hspec
+      - QuickCheck
+      - temporary
+      - directory
+      - mtl
+      - containers
+      - parsec
+      - HUnit
