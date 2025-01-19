@@ -10,8 +10,10 @@ import Control.Monad (void, when)
 import Language.Python.Types
 import qualified Text.ParserCombinators.Parsec.Token as P
 import Text.ParserCombinators.Parsec.Language (emptyDef)
+import Data.Functor.Identity (Identity)
 
 -- Configuration du lexer Python
+pythonDef :: P.GenLanguageDef String u Identity
 pythonDef = emptyDef
     { P.commentStart   = "\"\"\""
     , P.commentEnd     = "\"\"\""
@@ -20,32 +22,69 @@ pythonDef = emptyDef
     , P.identStart     = letter <|> char '_'
     , P.identLetter    = alphaNum <|> char '_'
     , P.reservedNames  = ["def", "return", "True", "False", "None"]
-    , P.reservedOpNames = ["+", "-", "*", "/", "="]
+    , P.reservedOpNames = ["+", "-", "*", "/", "=", "==", "!=", "**"]
     }
 
+lexer :: P.GenTokenParser String u Identity
 lexer = P.makeTokenParser pythonDef
 
--- Extracteurs de tokens
+-- Extracteurs de tokens avec signatures de type
+identifier :: Parser String
 identifier = P.identifier lexer
-reserved   = P.reserved lexer
+
+reserved :: String -> Parser ()
+reserved = P.reserved lexer
+
+reservedOp :: String -> Parser ()
 reservedOp = P.reservedOp lexer
-integer    = P.integer lexer
-float      = P.float lexer
-stringLit  = P.stringLiteral lexer
-parens     = P.parens lexer
-brackets   = P.brackets lexer
+
+integer :: Parser Integer
+integer = P.integer lexer
+
+float :: Parser Double
+float = P.float lexer
+
+stringLit :: Parser String
+stringLit = P.stringLiteral lexer
+
+parens :: Parser a -> Parser a
+parens = P.parens lexer
+
+brackets :: Parser a -> Parser a
+brackets = P.brackets lexer
+
+whiteSpace :: Parser ()
 whiteSpace = P.whiteSpace lexer
-comma      = P.comma lexer
+
+comma :: Parser String
+comma = P.comma lexer
 
 -- Gestion des espaces et nouvelles lignes
 endLine :: Parser ()
 endLine = void $ many1 (char '\n')
 
--- Expressions
+-- Parser pour les f-strings
+fstring :: Parser PyValue
+fstring = do
+    char 'f'
+    char '"'
+    parts <- many (try fstringExpr <|> try fstringText)
+    char '"'
+    return $ PyString $ concat parts
+  where
+    fstringExpr = do
+        char '{'
+        e <- expr
+        char '}'
+        return $ show e
+    fstringText = many1 (noneOf "{}\"\n")
+
+-- Expressions avec opérateur de puissance
 expr :: Parser PyExpr
 expr = buildExpressionParser operators term <?> "expression"
   where
     operators = [ [Prefix (reservedOp "-" >> return (PyUnaryOp "-"))]
+                , [Infix (reservedOp "**" >> return PyPower) AssocRight]
                 , [Infix (reservedOp "*" >> return (PyBinOp "*")) AssocLeft,
                    Infix (reservedOp "/" >> return (PyBinOp "/")) AssocLeft]
                 , [Infix (reservedOp "+" >> return (PyBinOp "+")) AssocLeft,

@@ -4,6 +4,7 @@ module Language.Python.Types
     , PyEnv
     , PyEval
     , mkPyFunction
+    , toFloat
     ) where
 
 import qualified Data.Map as Map
@@ -23,6 +24,8 @@ data PyExpr
     | PyFuncDef String [String] PyExpr
     | PyFuncCall String [PyExpr]
     | PyReturn PyExpr
+    | PyFString String [PyExpr]
+    | PyPower PyExpr PyExpr
 
 -- Instance Show pour PyExpr
 instance Show PyExpr where
@@ -38,6 +41,25 @@ instance Show PyExpr where
     show (PyFuncDef name paramList bodyExpr) = "def " ++ name ++ "(" ++ unwords paramList ++ "): " ++ show bodyExpr
     show (PyFuncCall name args) = name ++ "(" ++ unwords (map show args) ++ ")"
     show (PyReturn expr) = "return " ++ show expr
+    show (PyFString _ exprs) = "f\"" ++ concatMap showFStringPart exprs ++ "\""
+      where
+        showFStringPart (PyLit (PyString s)) = s
+        showFStringPart expr = "{" ++ show expr ++ "}"
+    show (PyPower base pow) = show base ++ " ** " ++ show pow
+
+-- Ajoutez cette instance
+instance Eq PyExpr where
+    PyLit v1 == PyLit v2 = v1 == v2
+    PyVar s1 == PyVar s2 = s1 == s2
+    PyAssign n1 e1 == PyAssign n2 e2 = n1 == n2 && e1 == e2
+    PyBinOp op1 l1 r1 == PyBinOp op2 l2 r2 = op1 == op2 && l1 == l2 && r1 == r2
+    PyUnaryOp op1 e1 == PyUnaryOp op2 e2 = op1 == op2 && e1 == e2
+    PyFuncDef n1 p1 b1 == PyFuncDef n2 p2 b2 = n1 == n2 && p1 == p2 && b1 == b2
+    PyFuncCall n1 a1 == PyFuncCall n2 a2 = n1 == n2 && a1 == a2
+    PyReturn e1 == PyReturn e2 = e1 == e2
+    PyFString s1 p1 == PyFString s2 p2 = s1 == s2 && p1 == p2
+    PyPower b1 e1 == PyPower b2 e2 = b1 == b2 && e1 == e2
+    _ == _ = False
 
 data PyValue
     = PyInt Integer
@@ -55,18 +77,18 @@ data PyValue
     | PyPrimFunc String
     | PyReturnValue PyValue
 
--- Constructeur complet pour PyFunction
-mkPyFunction :: [String] -> PyExpr -> PyEnv -> PyValue
-mkPyFunction p b c = PyFunction 
-    { params = p
-    , body = b
-    , closure = c
-    }
+-- Helper pour la conversion Int/Float
+toFloat :: PyValue -> Double
+toFloat (PyInt n) = fromIntegral n
+toFloat (PyFloat f) = f
+toFloat _ = error "Not a number"
 
--- Instance Eq pour PyValue
+-- Instance Eq améliorée pour gérer Int/Float comparisons
 instance Eq PyValue where
     PyInt a == PyInt b = a == b
     PyFloat a == PyFloat b = a == b
+    PyInt a == PyFloat b = fromIntegral a == b
+    PyFloat a == PyInt b = a == fromIntegral b
     PyString a == PyString b = a == b
     PyBool a == PyBool b = a == b
     PyList a == PyList b = a == b
@@ -92,3 +114,11 @@ instance Show PyValue where
     show (PyFunction {params = args}) = "<function(" ++ unwords args ++ ")>"
     show (PyPrimFunc name) = "<primitive " ++ name ++ ">"
     show (PyReturnValue val) = show val
+
+-- Constructeur complet pour PyFunction
+mkPyFunction :: [String] -> PyExpr -> PyEnv -> PyValue
+mkPyFunction p b c = PyFunction 
+    { params = p
+    , body = b
+    , closure = c
+    }
