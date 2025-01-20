@@ -43,6 +43,7 @@ library:
     - Language.Python.VM
     - Language.Python.VM.Types
     - Language.Python.VM.Executor
+    - Language.Python.Common
 
 executables:
   glados-interpreter:
