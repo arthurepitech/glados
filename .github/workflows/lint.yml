@@ -28,7 +28,7 @@ jobs:
           sudo apt update
           sudo apt install -y g++ gcc libc6-dev libffi-dev libgmp-dev make xz-utils zlib1g-dev gnupg ghc
           curl -sSL https://get.haskellstack.org/ | sh -s - -f
-          stack install hlint --resolver lts-21.25 --allow-newer --allow-newer-deps hlint
+          stack install hlint --resolver lts-21.25 --allow-newer hlint
 
       - name: Run HLint
         run: |
