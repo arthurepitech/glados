@@ -1,3 +1,6 @@
+{-# LANGUAGE DeriveGeneric #-}
+{-# LANGUAGE StandaloneDeriving #-}
+
 module Language.Python.Types
     ( PyValue(..)
     , PyExpr(..)
@@ -10,6 +13,8 @@ module Language.Python.Types
 import qualified Data.Map as Map
 import Control.Monad.Reader
 import Control.Monad.Except
+import GHC.Generics (Generic)
+import Data.Binary
 
 data PyExpr 
     = PyLit PyValue
@@ -97,6 +102,9 @@ instance Eq PyValue where
     PyReturnValue a == PyReturnValue b = a == b
     _ == _ = False
 
+deriving instance Generic PyValue
+instance Binary PyValue
+
 type PyEnv = Map.Map String PyValue
 type PyEval = ReaderT PyEnv (ExceptT String IO)
 
@@ -122,3 +130,6 @@ mkPyFunction p b c = PyFunction
     , body = b
     , closure = c
     }
+
+deriving instance Generic PyExpr
+instance Binary PyExpr
