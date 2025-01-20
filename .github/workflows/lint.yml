@@ -28,7 +28,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y g++ gcc libc6-dev libffi-dev libgmp-dev make xz-utils zlib1g-dev gnupg
           curl -sSL https://get.haskellstack.org/ | sh -s - -f
-          stack install hlint
+          stack install hlint --resolver lts-21.25
 
       - name: Run HLint
         run: |
@@ -55,7 +55,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y g++ gcc libc6-dev libffi-dev libgmp-dev make xz-utils zlib1g-dev gnupg
           curl -sSL https://get.haskellstack.org/ | sh -s - -f
-          stack install stylish-haskell
+          stack install stylish-haskell --resolver lts-21.25
 
       - name: Run Stylish-Haskell Check
         run: |
