@@ -13,9 +13,10 @@ import Language.Python.VM.Types
 import Language.Python.VM.Executor (executeVM)
 import Language.Python.Common (compile)
 
+-- | Type énumérant les langages supportés par l'interpréteur
 data Language = Python deriving Show
 
--- Menu principal
+-- | Affiche le menu principal et retourne le langage choisi par l'utilisateur
 showMenu :: IO Language
 showMenu = do
     putStrLn "\nGlados Language Interpreter"
@@ -32,7 +33,7 @@ showMenu = do
             putStrLn "Invalid choice. Please try again."
             showMenu
 
--- Menu spécifique à chaque langage
+-- | Affiche et gère le menu spécifique à un langage donné
 languageMenu :: Language -> IO ()
 languageMenu lang = do
     putStrLn $ "\n" ++ show lang ++ " Interpreter"
@@ -56,13 +57,14 @@ languageMenu lang = do
             putStrLn "Invalid choice. Please try again."
             languageMenu lang
 
--- Boucle principale du menu
+-- | Boucle infinie gérant l'affichage des menus
 menuLoop :: IO ()
 menuLoop = forever $ do
     lang <- showMenu
     languageMenu lang
 
--- Traitement des arguments en ligne de commande
+-- | Gère les arguments passés en ligne de commande pour lancer l'interpréteur
+-- | dans différents modes (REPL, exécution de fichier, compilation)
 handleArgs :: [String] -> IO ()
 handleArgs args = case args of
     ["-python"] -> Python.runRepl
@@ -91,7 +93,9 @@ handleArgs args = case args of
         putStrLn "  cat file.py | glados-interpreter -python"
         putStrLn "  glados-interpreter -compile file.py"
 
--- Point d'entrée principal
+-- | Point d'entrée principal du programme
+-- | Configure la sortie sans buffer et lance soit le menu interactif
+-- | soit le traitement des arguments selon le cas
 main :: IO ()
 main = do
     hSetBuffering stdout NoBuffering

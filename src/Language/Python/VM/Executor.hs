@@ -13,6 +13,8 @@ import Language.Python.VM.Types
 import Language.Python.Common (compile)
 import Language.Python.Evaluator (eval)
 
+-- | Execute les instructions de la machine virtuelle Python
+-- Retourne soit une erreur soit la liste des valeurs produites
 executeVM :: [VMInstruction] -> IO (Either String [PyValue])
 executeVM instructions = runExceptT $ do
     liftIO $ putStrLn "=== Starting VM execution ==="
@@ -32,6 +34,7 @@ executeVM instructions = runExceptT $ do
   where
     initFrame = Frame Map.empty [] 0 Nothing
 
+-- | Exécute les instructions de la VM de manière récursive
 runVM :: [VMInstruction] -> StateT VMState (ExceptT String IO) ()
 runVM instructions = do
     pc <- gets currentPC
@@ -43,7 +46,6 @@ runVM instructions = do
                 modify $ \s -> s { currentPC = pc + 1 }
                 runVM instructions
             Return val -> do
-                liftIO $ putStrLn $ "Function returning value: " ++ show val
                 pushValue val
             Jump addr -> do
                 modify $ \s -> s { currentPC = addr }
@@ -54,6 +56,7 @@ runVM instructions = do
                 runVM instructions
             Error msg -> throwError msg
 
+-- | Exécute une instruction unique de la VM
 executeInstruction :: VMInstruction -> StateT VMState (ExceptT String IO) VMResult
 executeInstruction instr = case instr of
     LOAD_CONST val -> do
@@ -76,8 +79,6 @@ executeInstruction instr = case instr of
                 PyReturnValue v -> v
                 _ -> val
         let newFrame = frame { frameLocals = Map.insert name actualValue (frameLocals frame) }
-        -- On peut vouloir soit stocker dans la frame locale, soit dans l'env global.
-        -- Selon votre logique, vous pourriez choisir un des deux. Ici on stocke dans les deux.
         modify $ \s -> s { frames = newFrame : tail (frames s)
                          , globalEnv = Map.insert name actualValue (globalEnv s)
                          }
@@ -180,9 +181,7 @@ executeInstruction instr = case instr of
             _ -> return $ Error $ "Invalid unary operation: " ++ op ++ " on " ++ show val
     
     CALL name nargs -> do
-        -- On dépile les arguments dans l'ordre (dernier argument poussé = sommet de pile)
         args <- replicateM nargs popValue
-        -- On renverse pour que args[0] soit le premier saisi par l'utilisateur
         let realArgs = reverse args
         frame <- getCurrentFrame
         globals <- gets globalEnv
@@ -196,11 +195,13 @@ executeInstruction instr = case instr of
             _ -> do
                 case Map.lookup name (frameLocals frame) `mplus` Map.lookup name globals of
                     Just (PyFunction params body closure) -> do
-                        -- Vérifie la bonne arité
                         when (length params /= length realArgs) $
                             throwError $ "Function '" ++ name ++ "' expects " 
                                       ++ show (length params) ++ " arguments, but got " 
                                       ++ show (length realArgs)
+                                      
+                        let instructions = compile body
+                        
                         let newFrame = Frame 
                                 { frameLocals = foldr (\(p,v) acc -> Map.insert p v acc) 
                                                      closure 
@@ -216,9 +217,11 @@ executeInstruction instr = case instr of
                         
                         returnValue <- case execResult of
                             Return val -> return val
-                            _ -> case frameValues newFrame of
-                                (v:_) -> return v
-                                [] -> return PyNone
+                            _ -> do
+                                frame <- getCurrentFrame
+                                case frameValues frame of
+                                    (v:_) -> return v
+                                    []    -> return PyNone
                         
                         _ <- popFrame
                         pushValue returnValue
@@ -249,6 +252,7 @@ executeInstruction instr = case instr of
 
     MAKE_FUNCTION -> return $ Error "Instruction MAKE_FUNCTION not yet implemented"
 
+-- | Récupère la frame courante
 getCurrentFrame :: StateT VMState (ExceptT String IO) Frame
 getCurrentFrame = do
     fs <- gets frames
@@ -256,9 +260,11 @@ getCurrentFrame = do
         (f:_) -> return f
         [] -> throwError "No current frame"
 
+-- | Ajoute une nouvelle frame sur la pile
 pushFrame :: Frame -> StateT VMState (ExceptT String IO) ()
 pushFrame frame = modify $ \s -> s { frames = frame : frames s }
 
+-- | Retire la frame du sommet de pile
 popFrame :: StateT VMState (ExceptT String IO) Frame
 popFrame = do
     fs <- gets frames
@@ -268,12 +274,14 @@ popFrame = do
             return f
         [] -> throwError "No frame to pop"
 
+-- | Ajoute une valeur sur la pile de la frame courante
 pushValue :: PyValue -> StateT VMState (ExceptT String IO) ()
 pushValue val = do
     frame <- getCurrentFrame
     let newFrame = frame { frameValues = val : frameValues frame }
     modify $ \s -> s { frames = newFrame : tail (frames s) }
 
+-- | Retire et retourne la valeur au sommet de la pile
 popValue :: StateT VMState (ExceptT String IO) PyValue
 popValue = do
     frame <- getCurrentFrame
@@ -283,9 +291,9 @@ popValue = do
             modify $ \s -> s { frames = newFrame : tail (frames s) }
             return v
         [] -> do
-            liftIO $ putStrLn "Stack underflow detected!"
             throwError "Stack underflow"
 
+-- | Recherche une variable dans la frame courante puis dans l'environnement global
 lookupVariable :: String -> StateT VMState (ExceptT String IO) PyValue
 lookupVariable name = do
     frame <- getCurrentFrame
@@ -297,16 +305,14 @@ lookupVariable name = do
                 Just val -> return val
                 Nothing -> throwError $ "Variable not found: " ++ name
 
+-- | Stocke une variable dans la frame courante
 storeVariable :: String -> PyValue -> StateT VMState (ExceptT String IO) ()
 storeVariable name val = do
     frame <- getCurrentFrame
     let newFrame = frame { frameLocals = Map.insert name val (frameLocals frame) }
     modify $ \s -> s { frames = newFrame : tail (frames s) }
 
---------------------------------------------------------------------------------
--- NOUVELLE VERSION de formatPrintOutput, sans guillemets superflus :
---------------------------------------------------------------------------------
-
+-- | Formate une liste de valeurs Python pour l'affichage
 formatPrintOutput :: [PyValue] -> String
 formatPrintOutput [] = ""
 formatPrintOutput (x:xs) =
@@ -316,10 +322,11 @@ formatPrintOutput (x:xs) =
          PyNone          -> showValue PyNone ++ sep ++ formatPrintOutput xs
          _               -> showValue x ++ sep ++ formatPrintOutput xs
 
+-- | Convertit une valeur Python en chaîne de caractères
 showValue :: PyValue -> String
-showValue (PyInt n)       = show n                 -- "42"
-showValue (PyFloat f)     = show f                 -- "3.14"
-showValue (PyString s)    = s                      -- "hello"
+showValue (PyInt n)       = show n
+showValue (PyFloat f)     = show f
+showValue (PyString s)    = s
 showValue (PyBool True)   = "True"
 showValue (PyBool False)  = "False"
 showValue (PyList vs)     =
@@ -331,16 +338,17 @@ showValue (PyFunction p _ _)  = "<function " ++ unwords p ++ ">"
 showValue (PyPrimFunc nm)     = "<primitive " ++ nm ++ ">"
 showValue (PyReturnValue val) = showValue val
 
---------------------------------------------------------------------------------
-
+-- | Exécute une séquence d'instructions et gère les retours de fonction
 executeInstructions :: [VMInstruction] -> StateT VMState (ExceptT String IO) VMResult
 executeInstructions instructions = do
-    -- On parcourt la liste, mais on s'arrête si on obtient Return ou Error
-    -- ce qui simule un "bloc" de code
     forM_ instructions $ \instr -> do
         result <- executeInstruction instr
         case result of
-            Return val -> return (Return val)
-            Error msg  -> throwError msg
-            _          -> return Continue
+            Return val -> do
+                pushValue val
+                return (Return val)
+
+            Error msg -> throwError msg
+            _         -> return Continue
+
     return Continue
