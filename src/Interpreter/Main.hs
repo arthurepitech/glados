@@ -11,7 +11,7 @@ import Language.Python.Types
 import Language.Python.Parser (parsePython)
 import Language.Python.VM.Types
 import Language.Python.VM.Executor (executeVM)
-import Language.Python.Compiler (compile)
+import Language.Python.Common (compile)
 
 data Language = Python deriving Show
 

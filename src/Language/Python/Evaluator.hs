@@ -7,12 +7,12 @@ import Control.Monad.Reader
 import Control.Monad.Except
 import qualified Data.Map as Map
 import Language.Python.Types
-    ( PyValue(..)    -- Importe tous les constructeurs de PyValue
-    , PyExpr(..)     -- Importe tous les constructeurs de PyExpr
-    , PyEnv          -- Type pour l'environnement
-    , PyEval         -- Type pour l'évaluateur
-    , mkPyFunction   -- Fonction utilitaire
-    , toFloat        -- Import de toFloat
+    ( PyValue(..)
+    , PyExpr(..)
+    , PyEnv
+    , PyEval
+    , mkPyFunction
+    , toFloat
     )
 import Control.Monad.IO.Class (liftIO)
 {-# LANGUAGE LambdaCase #-}
@@ -82,7 +82,8 @@ eval (PyFuncCall funcName args) = do
     case Map.lookup funcName env of
         Just (PyFunction funcParams funcBody funcClosure) -> do
             if length funcParams /= length args
-                then throwError $ "Function '" ++ funcName ++ "' expects " ++ show (length funcParams) ++ " arguments"
+                then throwError $ "Function '" ++ funcName ++ "' expects "
+                               ++ show (length funcParams) ++ " arguments"
                 else do
                     argVals <- mapM eval args
                     let funcEnv = foldr (\(p, v) acc -> Map.insert p v acc) funcClosure (zip funcParams argVals)
@@ -116,15 +117,14 @@ eval (PyUnaryOp "-" expr) = do
         PyInt n -> return $ PyInt (-n)
         PyFloat f -> return $ PyFloat (-f)
         _ -> throwError "Unsupported operand type for unary -"
-eval (PyFString _ parts) = do  -- Ignorer le template car non utilisé
+eval (PyFString _ parts) = do
     evaluatedParts <- mapM eval parts
     let stringParts = map showPyValue evaluatedParts
     return $ PyString $ concat stringParts
   where
-    showPyValue :: PyValue -> String
     showPyValue (PyString s) = s
     showPyValue val = show val
-eval (PyPower base exponent) = do  -- Renommé exp en exponent
+eval (PyPower base exponent) = do
     baseVal <- eval base
     expVal <- eval exponent
     case (baseVal, expVal) of
@@ -136,4 +136,4 @@ eval (PyPower base exponent) = do  -- Renommé exp en exponent
 eval _ = throwError "Not implemented yet"
 
 evalPyExpr :: PyExpr -> PyEnv -> IO (Either String PyValue)
-evalPyExpr expr env = runExceptT $ runReaderT (eval expr) env 
+evalPyExpr expr env = runExceptT $ runReaderT (eval expr) env

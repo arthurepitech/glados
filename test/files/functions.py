@@ -17,10 +17,12 @@ print("Multiply 2 * 3:", multiply(2, 3))
 def add(a, b):
     return a + b
 
-print("Add 5 + 3:", add(5, 3))
+result = add(5, 3)
+print("Add 5 + 3:", add(5, 3)) # 8
+print("add(5, 3) =", result) # 8
 
 # Test avec variables
 x = 10
 y = 5
 result = add(x, y)
-print("Result 10 + 5:", result) 
+print("Result 10 + 5:", result) # 15
