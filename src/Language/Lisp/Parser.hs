@@ -10,7 +10,7 @@ import Language.Lisp.Types
 
 -- Espaces et commentaires
 whitespace :: Parser ()
-whitespace = void $ many1 $ oneOf " \t\r"  -- Au moins un espace
+whitespace = void . many1 $ oneOf " \t\r"
 
 lineEnd :: Parser ()
 lineEnd = void $ char '\n'

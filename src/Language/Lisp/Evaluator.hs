@@ -1,4 +1,4 @@
-{-# LANGUAGE FlexibleContexts #-}
+{-# LANGUAGE FlexibleContexts #-}  -- Nécessaire pour ReaderT/ExceptT stack
 module Language.Lisp.Evaluator
     ( eval
     , getVar
@@ -54,7 +54,7 @@ eval (LList [LAtom "define", LAtom var, form]) = do
     defineVar var value
 eval (LList [LAtom "lambda", LList params, body]) = do
     env <- ask
-    return $ LFunc { params = map show params
+    return $ LFunc { params = fmap show params
                   , body = body
                   , closure = env }
 eval (LList (LAtom "lambda" : _)) = 
@@ -75,7 +75,7 @@ apply (LFunc params body closure) args =
     if num params /= num args
     then throwError $ NumArgs (num params) args
     else do
-        env <- liftIO $ bindVars closure $ zip params args
+        env <- liftIO . bindVars closure $ zip params args
         local (const env) (eval body)
     where num = toInteger . length
 apply notFunc _ = throwError $ NotFunction "Not a function" (show notFunc)
