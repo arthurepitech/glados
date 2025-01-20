@@ -26,18 +26,10 @@ jobs:
       - name: Install GHC and Stack
         run: |
           sudo apt update
-          sudo apt install -y g++ gcc libc6-dev libffi-dev libgmp-dev make xz-utils zlib1g-dev gnupg ghc
-          curl -sSL https://get.haskellstack.org/ | sh -s - -f
-
-      - name: Install HLint
-        run: |
-          # Installation directe de hlint via cabal
-          cabal update
-          cabal install hlint --overwrite-policy=always
+          sudo apt install -y hlint
 
       - name: Run HLint
         run: |
-          export PATH=$HOME/.cabal/bin:$PATH
           hlint src/ test/
 
   stylish:
@@ -59,16 +51,9 @@ jobs:
       - name: Install GHC and Stack
         run: |
           sudo apt update
-          sudo apt install -y g++ gcc libc6-dev libffi-dev libgmp-dev make xz-utils zlib1g-dev gnupg ghc
-          curl -sSL https://get.haskellstack.org/ | sh -s - -f
-
-      - name: Install Stylish-Haskell
-        run: |
-          cabal update
-          cabal install stylish-haskell --overwrite-policy=always
+          sudo apt install -y stylish-haskell
 
       - name: Run Stylish-Haskell
         run: |
-          export PATH=$HOME/.cabal/bin:$PATH
           find . -name "*.hs" -not -path "./.stack-work/*" -exec stylish-haskell -i {} \;
           git diff --exit-code
