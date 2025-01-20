@@ -36,17 +36,57 @@ compile expr = case expr of
     PyAssign name value -> compile value ++ [STORE_VAR name]
     
     PyBinOp op left right -> case (op, left, right) of
+        -- Optimisations pour les chaînes littérales
         ("+", PyLit (PyString s1), PyLit (PyString s2)) ->
             [LOAD_CONST (PyString $ s1 ++ s2)]
         ("*", PyLit (PyString s), PyLit (PyInt n)) ->
             [LOAD_CONST (PyString $ concat $ replicate (fromInteger n) s)]
+        
+        -- Optimisations pour les listes littérales
         ("*", PyLit (PyList l), PyLit (PyInt n)) ->
             [LOAD_CONST (PyList $ concat $ replicate (fromInteger n) l)]
         ("+", PyLit (PyList l1), PyLit (PyList l2)) ->
             [LOAD_CONST (PyList $ l1 ++ l2)]
+            
+        -- Opérateurs arithmétiques
+        ("+", PyLit (PyInt n1), PyLit (PyInt n2)) ->
+            [LOAD_CONST (PyInt $ n1 + n2)]
+        ("+", PyLit (PyFloat f1), PyLit (PyFloat f2)) ->
+            [LOAD_CONST (PyFloat $ f1 + f2)]
+        ("-", PyLit (PyInt n1), PyLit (PyInt n2)) ->
+            [LOAD_CONST (PyInt $ n1 - n2)]
+        ("-", PyLit (PyFloat f1), PyLit (PyFloat f2)) ->
+            [LOAD_CONST (PyFloat $ f1 - f2)]
+        ("*", PyLit (PyInt n1), PyLit (PyInt n2)) ->
+            [LOAD_CONST (PyInt $ n1 * n2)]
+        ("*", PyLit (PyFloat f1), PyLit (PyFloat f2)) ->
+            [LOAD_CONST (PyFloat $ f1 * f2)]
+        ("/", PyLit (PyInt n1), PyLit (PyInt n2)) ->
+            [LOAD_CONST (PyFloat $ fromIntegral n1 / fromIntegral n2)]
+        ("/", PyLit (PyFloat f1), PyLit (PyFloat f2)) ->
+            [LOAD_CONST (PyFloat $ f1 / f2)]
+            
+        -- Opérateurs de comparaison
+        ("==", PyLit v1, PyLit v2) ->
+            [LOAD_CONST (PyBool $ v1 == v2)]
+        ("!=", PyLit v1, PyLit v2) ->
+            [LOAD_CONST (PyBool $ v1 /= v2)]
+        ("<", PyLit (PyInt n1), PyLit (PyInt n2)) ->
+            [LOAD_CONST (PyBool $ n1 < n2)]
+        (">", PyLit (PyInt n1), PyLit (PyInt n2)) ->
+            [LOAD_CONST (PyBool $ n1 > n2)]
+        ("<=", PyLit (PyInt n1), PyLit (PyInt n2)) ->
+            [LOAD_CONST (PyBool $ n1 <= n2)]
+        (">=", PyLit (PyInt n1), PyLit (PyInt n2)) ->
+            [LOAD_CONST (PyBool $ n1 >= n2)]
+            
+        -- Cas général pour les expressions non-littérales
         _ -> compile left ++ compile right ++ [BINARY_OP op]
     
-    PyUnaryOp op e -> compile e ++ [UNARY_OP op]
+    PyUnaryOp op e -> case (op, e) of
+        ("-", PyLit (PyInt n)) -> [LOAD_CONST (PyInt (-n))]
+        ("-", PyLit (PyFloat f)) -> [LOAD_CONST (PyFloat (-f))]
+        _ -> compile e ++ [UNARY_OP op]
     
     PyIf cond thenExpr elseExpr -> 
         let thenCode = compile thenExpr
@@ -73,7 +113,19 @@ compile expr = case expr of
     
     PyReturn e -> compile e ++ [RETURN]
     
-    PyPower base exponent ->
-        compile base ++ compile exponent ++ [BINARY_OP "**"]
+    PyPower base exponent -> case (base, exponent) of
+        (PyLit (PyInt b), PyLit (PyInt e)) ->
+            [LOAD_CONST (PyInt $ b ^ e)]
+        (PyLit (PyFloat b), PyLit (PyInt e)) ->
+            [LOAD_CONST (PyFloat $ b ^^ e)]
+        (PyLit (PyInt b), PyLit (PyFloat e)) ->
+            [LOAD_CONST (PyFloat $ fromIntegral b ** e)]
+        (PyLit (PyFloat b), PyLit (PyFloat e)) ->
+            [LOAD_CONST (PyFloat $ b ** e)]
+        _ -> compile base ++ compile exponent ++ [BINARY_OP "**"]
+    
+    PyFString template parts ->
+        let compiledParts = concatMap compile parts
+        in compiledParts ++ [BINARY_OP "+"]
     
     _ -> error $ "Not implemented: " ++ show expr 

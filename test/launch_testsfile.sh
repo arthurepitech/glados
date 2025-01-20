@@ -15,11 +15,27 @@ test_file() {
     output=$(./glados-interpreter -python "test/files/$file" 2>&1)
     echo "$output"
     
-    # Test avec compilation et VM
-    # echo -e "\n${GREEN}Running compiled version:${NC}"
-    # ./glados-compiler "test/files/$file"
-    # output=$(./glados-vm "test/files/${file}c" 2>&1)
-    # echo "$output"
+    # Test avec compilation
+    echo -e "\n${GREEN}Running compiler:${NC}"
+    output=$(./glados-compiler "test/files/$file" 2>&1)
+    if [ $? -eq 0 ]; then
+        echo -e "${GREEN}Compilation successful${NC}"
+    else
+        echo -e "${RED}Compilation failed:${NC}"
+        echo "$output"
+        return 1
+    fi
+    
+    # Test avec la VM
+    echo -e "\n${GREEN}Running VM:${NC}"
+    output=$(./glados-vm "test/files/${file}c" 2>&1)
+    if [ $? -eq 0 ]; then
+        echo "$output"
+    else
+        echo -e "${RED}VM execution failed:${NC}"
+        echo "$output"
+        return 1
+    fi
 }
 
 # Liste des fichiers à tester
@@ -36,4 +52,7 @@ files=(
 # Test de chaque fichier
 for file in "${files[@]}"; do
     test_file "$file"
+    if [ $? -ne 0 ]; then
+        echo -e "${RED}Test failed for $file${NC}"
+    fi
 done
