@@ -25,6 +25,9 @@ library
       Language.Python.Parser
       Language.Python.Evaluator
       Language.Python.Interpreter
+      Language.Python.VM.Types
+      Language.Python.VM.Executor
+      Language.Python.Compiler
   other-modules:
       Paths_Glados
   hs-source-dirs:

@@ -3,8 +3,15 @@ module Interpreter.Main where
 import System.Environment (getArgs)
 import System.IO
 import System.Exit (exitSuccess)
-import Control.Monad (forever)
+import Control.Monad (forever, void, when)
 import qualified Language.Python.Interpreter as Python
+import qualified Data.Map as Map
+
+import Language.Python.Types
+import Language.Python.Parser (parsePython)
+import Language.Python.VM.Types
+import Language.Python.VM.Executor (executeVM)
+import Language.Python.Compiler (compile)
 
 data Language = Python deriving Show
 
@@ -62,14 +69,28 @@ handleArgs args = case args of
     ["-python", file] -> do
         contents <- readFile file
         Python.runFile file contents
+    ["-compile", file] -> do
+        contents <- readFile file
+        case parsePython contents of
+            Left err -> putStrLn $ "Parse error: " ++ show err
+            Right exprs -> do
+                let instructions = concatMap compile exprs
+                putStrLn "Compiled Instructions:"
+                mapM_ print instructions
+                putStrLn "\nExecuting VM:"
+                let initialState = VMState [] Map.empty 0
+                result <- executeVM instructions initialState
+                print result
     _ -> do
-        putStrLn "Usage: glados-interpreter [-python] [file]"
+        putStrLn "Usage: glados-interpreter [-python|-compile] [file]"
         putStrLn "  -python       Use Python interpreter"
+        putStrLn "  -compile      Compile Python file"
         putStrLn "  [file]        Optional input file"
         putStrLn "  No args       Launch interactive menu"
         putStrLn "\nExamples:"
         putStrLn "  glados-interpreter -python file.py"
         putStrLn "  cat file.py | glados-interpreter -python"
+        putStrLn "  glados-interpreter -compile file.py"
 
 -- Point d'entrée principal
 main :: IO ()
