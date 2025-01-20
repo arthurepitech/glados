@@ -3,72 +3,58 @@ name: Release
 on:
   push:
     tags:
-      - 'v*'  # Déclenche sur les tags commençant par v (ex: v1.0.0)
+      - 'v*'
 
 jobs:
-  release:
-    name: Create Release
+  build:
+    name: Build Release
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    
     steps:
-    - uses: actions/checkout@v3
+      - uses: actions/checkout@v3
 
-    - name: Cache Stack
-      uses: actions/cache@v3
-      with:
-        path: |
-          ~/.stack
-          .stack-work
-        key: ${{ runner.os }}-stack-${{ hashFiles('stack.yaml', 'package.yaml') }}
-        restore-keys: |
-          ${{ runner.os }}-stack-
+      - name: Cache Stack
+        uses: actions/cache@v3
+        with:
+          path: |
+            ~/.stack
+            .stack-work
+          key: ${{ runner.os }}-stack-${{ hashFiles('stack.yaml', 'package.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-stack-
 
-    - name: Install GHC and Stack
-      run: |
-        sudo apt update
-        sudo apt install -y g++ gcc libc6-dev libffi-dev libgmp-dev make xz-utils zlib1g-dev gnupg ghc
-        curl -sSL https://get.haskellstack.org/ | sh -s - -f
+      - name: Install GHC and Stack
+        run: |
+          sudo apt update
+          sudo apt install -y g++ gcc libc6-dev libffi-dev libgmp-dev make xz-utils zlib1g-dev gnupg ghc
+          curl -sSL https://get.haskellstack.org/ | sh -s - -f
 
-    - name: Build Project
-      run: make
+      - name: Build Binaries
+        run: |
+          make all
+          tar czf glados-binaries.tar.gz glados-interpreter glados-compiler glados-vm
 
-    - name: Copy Binaries
-      run: |
-        mkdir -p dist
-        # Copie les binaires individuels
-        cp glados-interpreter dist/
-        cp glados-compiler dist/
-        cp glados-vm dist/
-        
-        # Crée un tarball pour chaque binaire
-        cd dist
-        tar czf glados-interpreter.tar.gz glados-interpreter
-        tar czf glados-compiler.tar.gz glados-compiler
-        tar czf glados-vm.tar.gz glados-vm
-        
-        # Crée un tarball contenant tous les binaires
-        tar czf glados-all.tar.gz glados-*
-        cd ..
+      - name: Create Release
+        id: create_release
+        uses: actions/create-release@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tag_name: ${{ github.ref }}
+          release_name: Release ${{ github.ref }}
+          draft: false
+          prerelease: false
 
-    - name: Create Release
-      uses: marvinpinto/action-automatic-releases@latest
-      with:
-        repo_token: ${{ secrets.GITHUB_TOKEN }}
-        prerelease: false
-        title: Release ${{ github.ref_name }}
-        files: |
-          dist/glados-all.tar.gz
-          dist/glados-interpreter
-          dist/glados-compiler
-          dist/glados-vm
-          dist/glados-interpreter.tar.gz
-          dist/glados-compiler.tar.gz
-          dist/glados-vm.tar.gz
+      - name: Upload Release Asset
+        uses: actions/upload-release-asset@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          upload_url: ${{ steps.create_release.outputs.upload_url }}
+          asset_path: ./glados-binaries.tar.gz
+          asset_name: glados-binaries.tar.gz
+          asset_content_type: application/gzip
 
-    - name: Clean Up
-      if: always()
-      run: |
-        make fclean
-        rm -rf dist
+      - name: Clean Up
+        if: always()
+        run: |
+          make fclean
