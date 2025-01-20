@@ -3,33 +3,59 @@ name: Release
 on:
   push:
     tags:
-      - '*'
+      - 'v*'  # Déclenche sur les tags commençant par v (ex: v1.0.0)
 
 jobs:
   release:
+    name: Create Release
     runs-on: ubuntu-latest
     permissions:
       contents: write
-
+    
     steps:
     - uses: actions/checkout@v3
+
+    - name: Cache Stack
+      uses: actions/cache@v3
+      with:
+        path: |
+          ~/.stack
+          .stack-work
+        key: ${{ runner.os }}-stack-${{ hashFiles('stack.yaml', 'package.yaml') }}
+        restore-keys: |
+          ${{ runner.os }}-stack-
 
     - name: Install GHC and Stack
       run: |
         sudo apt update
-        sudo apt install -y ghc
-        curl -sSL https://get.haskellstack.org/ | sh
+        sudo apt install -y g++ gcc libc6-dev libffi-dev libgmp-dev make xz-utils zlib1g-dev gnupg ghc
+        curl -sSL https://get.haskellstack.org/ | sh -s - -f
 
-    - name: Build Binary
+    - name: Build Project
       run: |
-        stack setup
-        make
+        stack setup --install-ghc
+        stack build
+
+    - name: Copy Binaries
+      run: |
         mkdir -p dist
-        cp glados-interpreter dist/
+        cp "$(stack path --local-install-root)/bin/glados-interpreter" dist/
+        cd dist
+        tar czf glados-interpreter.tar.gz glados-interpreter
+        cd ..
 
     - name: Create Release
       uses: marvinpinto/action-automatic-releases@latest
       with:
         repo_token: ${{ secrets.GITHUB_TOKEN }}
         prerelease: false
-        files: dist/*
+        title: Release ${{ github.ref_name }}
+        files: |
+          dist/glados-interpreter.tar.gz
+          dist/glados-interpreter
+
+    - name: Clean Up
+      if: always()
+      run: |
+        stack clean
+        rm -rf dist
