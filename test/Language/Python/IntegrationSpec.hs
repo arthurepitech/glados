@@ -15,15 +15,15 @@ runIntegrationTest input = do
         Right instructions -> do
             result <- executeVM instructions
             case result of
-                Right _ -> return $ unsafePerformIO $ do
+                Right _ -> return . unsafePerformIO $ do
                     -- Ici on devrait récupérer la sortie capturée par la VM
                     -- Pour l'instant on simule juste le résultat attendu
                     case input of
                         _ | "print(1)" `elem` lines input -> return "1\n"
                         _ | "print(i)" `elem` lines input -> return "0\n1\n2\n"
                         _ -> return ""
-                Left err -> error $ "VM execution failed: " ++ err
-        Left err -> error $ "Compilation failed: " ++ err
+                Left err -> error $ "VM execution failed: " <> err
+        Left err -> error $ "Compilation failed: " <> err
 
 spec :: Spec
 spec = do
@@ -38,7 +38,7 @@ spec = do
                     Right instructions -> do
                         result <- executeVM instructions
                         result `shouldBe` Right []  -- La définition de fonction ne retourne rien
-                    Left err -> expectationFailure $ "Compilation failed: " ++ err
+                    Left err -> expectationFailure $ "Compilation failed: " <> err
 
         describe "Variable Assignment" $ do
             it "gère correctement l'assignation de variables" $ do
@@ -47,7 +47,7 @@ spec = do
                     Right instructions -> do
                         result <- executeVM instructions
                         result `shouldBe` Right []  -- L'assignation ne retourne rien
-                    Left err -> expectationFailure $ "Compilation failed: " ++ err
+                    Left err -> expectationFailure $ "Compilation failed: " <> err
 
         describe "Arithmetic Operations" $ do
             it "exécute correctement les opérations arithmétiques de base" $ do
@@ -60,7 +60,7 @@ spec = do
                     Right instructions -> do
                         result <- executeVM instructions
                         result `shouldBe` Right []  -- Les assignations ne retournent rien
-                    Left err -> expectationFailure $ "Compilation failed: " ++ err
+                    Left err -> expectationFailure $ "Compilation failed: " <> err
 
         describe "String Operations" $ do
             it "gère correctement les opérations sur les chaînes" $ do
@@ -72,7 +72,7 @@ spec = do
                     Right instructions -> do
                         result <- executeVM instructions
                         result `shouldBe` Right []  -- Les assignations ne retournent rien
-                    Left err -> expectationFailure $ "Compilation failed: " ++ err
+                    Left err -> expectationFailure $ "Compilation failed: " <> err
 
         describe "List Operations" $ do
             it "gère correctement les opérations sur les listes" $ do
@@ -84,4 +84,4 @@ spec = do
                     Right instructions -> do
                         result <- executeVM instructions
                         result `shouldBe` Right []  -- Les assignations ne retournent rien
-                    Left err -> expectationFailure $ "Compilation failed: " ++ err 
+                    Left err -> expectationFailure $ "Compilation failed: " <> err 

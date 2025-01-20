@@ -15,7 +15,6 @@ import Language.Python.Types
     , toFloat
     )
 import Control.Monad.IO.Class (liftIO)
-{-# LANGUAGE LambdaCase #-}
 
 -- | Évalue une expression Python et retourne sa valeur
 eval :: PyExpr -> PyEval PyValue
@@ -24,7 +23,7 @@ eval (PyVar name) = do
     env <- ask
     case Map.lookup name env of
         Just val -> return val
-        Nothing -> throwError $ "Variable '" ++ name ++ "' is not defined"
+        Nothing -> throwError $ "Variable '" <> name <> "' is not defined"
 eval (PyAssign varName expr) = do
     val <- eval expr
     env <- ask
@@ -46,8 +45,8 @@ eval (PyBinOp op left right) = do
         ("+", PyFloat f1, PyInt n2) -> return $ PyFloat (f1 + fromIntegral n2)
         
         -- Concaténation de chaînes et listes
-        ("+", PyString s1, PyString s2) -> return $ PyString (s1 ++ s2)
-        ("+", PyList l1, PyList l2) -> return $ PyList (l1 ++ l2)
+        ("+", PyString s1, PyString s2) -> return $ PyString (s1 <> s2)
+        ("+", PyList l1, PyList l2) -> return $ PyList (l1 <> l2)
         
         -- Soustraction
         ("-", PyInt n1, PyInt n2) -> return $ PyInt (n1 - n2)
@@ -68,7 +67,7 @@ eval (PyBinOp op left right) = do
             if f2 == 0
                 then throwError "Division by zero"
                 else return $ PyFloat (f1 / f2)
-        ("+", PyList l1, PyList l2) -> return $ PyList (l1 ++ l2)
+        ("+", PyList l1, PyList l2) -> return $ PyList (l1 <> l2)
         ("*", PyList l, PyInt n) -> return $ PyList (concat $ replicate (fromInteger n) l)
         ("/", PyInt n1, PyInt n2) 
             | n2 == 0 -> throwError "Division by zero"
@@ -88,7 +87,7 @@ eval (PyBinOp op left right) = do
         ("<=", PyFloat f1, PyFloat f2) -> return $ PyBool (f1 <= f2)
         (">=", PyInt n1, PyInt n2) -> return $ PyBool (n1 >= n2)
         (">=", PyFloat f1, PyFloat f2) -> return $ PyBool (f1 >= f2)
-        _ -> throwError $ "Unsupported operand types for " ++ op
+        _ -> throwError $ "Unsupported operand types for " <> op
 
 -- | Évalue un appel de fonction
 eval (PyFuncCall funcName args) = do
@@ -96,8 +95,7 @@ eval (PyFuncCall funcName args) = do
     case Map.lookup funcName env of
         Just (PyFunction funcParams funcBody funcClosure) -> do
             if length funcParams /= length args
-                then throwError $ "Function '" ++ funcName ++ "' expects "
-                               ++ show (length funcParams) ++ " arguments"
+                then throwError $ "Function '" <> funcName <> "' expects " <> show (length funcParams) <> " arguments"
                 else do
                     argVals <- mapM eval args
                     let funcEnv = foldr (\(p, v) acc -> Map.insert p v acc) funcClosure (zip funcParams argVals)
@@ -109,12 +107,12 @@ eval (PyFuncCall funcName args) = do
         Just (PyPrimFunc "print") -> do
             vals <- mapM eval args
             liftIO $ do
-                mapM_ (\val -> putStr (show val ++ " ")) vals
+                mapM_ (\val -> putStr (show val <> " ")) vals
                 putStrLn ""
             return PyNone
-        Just (PyPrimFunc _) -> throwError $ "Function '" ++ funcName ++ "' not implemented yet"
-        Just _ -> throwError $ "'" ++ funcName ++ "' is not callable"
-        Nothing -> throwError $ "Function '" ++ funcName ++ "' is not defined"
+        Just (PyPrimFunc _) -> throwError $ "Function '" <> funcName <> "' not implemented yet"
+        Just _ -> throwError $ "'" <> funcName <> "' is not callable"
+        Nothing -> throwError $ "Function '" <> funcName <> "' is not defined"
 
 -- | Évalue un bloc d'expressions
 eval (PyBlock exprs) = do
@@ -142,8 +140,8 @@ eval (PyUnaryOp "-" expr) = do
 -- | Évalue une f-string
 eval (PyFString _ parts) = do
     evaluatedParts <- mapM eval parts
-    let stringParts = map showPyValue evaluatedParts
-    return $ PyString $ concat stringParts
+    let stringParts = fmap showPyValue evaluatedParts
+    return . PyString $ concat stringParts
   where
     showPyValue (PyString s) = s
     showPyValue val = show val

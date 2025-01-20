@@ -36,7 +36,7 @@ showMenu = do
 -- | Affiche et gère le menu spécifique à un langage donné
 languageMenu :: Language -> IO ()
 languageMenu lang = do
-    putStrLn $ "\n" ++ show lang ++ " Interpreter"
+    putStrLn $ "\n" <> show lang <> " Interpreter"
     putStrLn "=================="
     putStrLn "1. Interactive mode"
     putStrLn "2. Load file"
@@ -74,7 +74,7 @@ handleArgs args = case args of
     ["-compile", file] -> do
         contents <- readFile file
         case parsePython contents of
-            Left err -> putStrLn $ "Parse error: " ++ show err
+            Left err -> putStrLn $ "Parse error: " <> show err
             Right exprs -> do
                 let instructions = concatMap compile exprs
                 putStrLn "Compiled Instructions:"

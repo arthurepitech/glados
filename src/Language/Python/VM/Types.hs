@@ -1,4 +1,4 @@
-{-# LANGUAGE DeriveGeneric #-}
+{-# LANGUAGE DeriveGeneric #-}  -- Nécessaire pour la dérivation automatique des instances Binary
 
 module Language.Python.VM.Types
     ( VMInstruction(..)
