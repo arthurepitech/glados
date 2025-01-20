@@ -2,7 +2,7 @@ INTERPRETER = glados-interpreter
 COMPILER = glados-compiler
 VM = glados-vm
 
-all: $(INTERPRETER) 
+all: $(INTERPRETER) $(COMPILER) $(VM)
 
 $(INTERPRETER):
 	stack build --copy-bins --local-bin-path . Glados:glados-interpreter 
@@ -23,6 +23,7 @@ fclean: clean
 	rm -f $(INTERPRETER)
 	rm -f $(COMPILER)
 	rm -f $(VM)
+	rm -f test/files/*.pyc
 	rm -rf .stack-work
 	rm -f .glados_history
 

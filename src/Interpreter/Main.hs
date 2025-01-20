@@ -3,35 +3,37 @@ module Interpreter.Main where
 import System.Environment (getArgs)
 import System.IO
 import System.Exit (exitSuccess)
-import Control.Monad (forever)
-import qualified Language.C.Interpreter as C
-import qualified Language.Lisp.Interpreter as Lisp
+import Control.Monad (forever, void, when)
 import qualified Language.Python.Interpreter as Python
+import qualified Data.Map as Map
 
-data Language = C | Lisp | Python deriving Show
+import Language.Python.Types
+import Language.Python.Parser (parsePython)
+import Language.Python.VM.Types
+import Language.Python.VM.Executor (executeVM)
+import Language.Python.Common (compile)
 
--- Menu principal
+-- | Type énumérant les langages supportés par l'interpréteur
+data Language = Python deriving Show
+
+-- | Affiche le menu principal et retourne le langage choisi par l'utilisateur
 showMenu :: IO Language
 showMenu = do
     putStrLn "\nGlados Language Interpreter"
     putStrLn "=========================="
-    putStrLn "1. C"
-    putStrLn "2. Lisp"
-    putStrLn "3. Python"
-    putStrLn "4. Exit"
-    putStr "Choose a language (1-4): "
+    putStrLn "1. Python"
+    putStrLn "2. Exit"
+    putStr "Choose a language (1-2): "
     hFlush stdout
     choice <- getLine
     case choice of
-        "1" -> return C
-        "2" -> return Lisp
-        "3" -> return Python
-        "4" -> exitSuccess
+        "1" -> return Python
+        "2" -> exitSuccess
         _ -> do
             putStrLn "Invalid choice. Please try again."
             showMenu
 
--- Menu spécifique à chaque langage
+-- | Affiche et gère le menu spécifique à un langage donné
 languageMenu :: Language -> IO ()
 languageMenu lang = do
     putStrLn $ "\n" ++ show lang ++ " Interpreter"
@@ -43,19 +45,6 @@ languageMenu lang = do
     hFlush stdout
     choice <- getLine
     case (lang, choice) of
-        (C, "1") -> C.runRepl
-        (Lisp, "1") -> Lisp.runRepl
-        (C, "2") -> do
-            putStr "Enter file path: "
-            hFlush stdout
-            file <- getLine
-            C.runFile file
-        (Lisp, "2") -> do
-            putStr "Enter file path: "
-            hFlush stdout
-            file <- getLine
-            content <- readFile file
-            Lisp.runFile file content
         (Python, "1") -> Python.runRepl
         (Python, "2") -> do
             putStr "Enter file path: "
@@ -68,41 +57,45 @@ languageMenu lang = do
             putStrLn "Invalid choice. Please try again."
             languageMenu lang
 
--- Boucle principale du menu
+-- | Boucle infinie gérant l'affichage des menus
 menuLoop :: IO ()
 menuLoop = forever $ do
     lang <- showMenu
     languageMenu lang
 
--- Traitement des arguments en ligne de commande
+-- | Gère les arguments passés en ligne de commande pour lancer l'interpréteur
+-- | dans différents modes (REPL, exécution de fichier, compilation)
 handleArgs :: [String] -> IO ()
 handleArgs args = case args of
-    ["-c"] -> C.runRepl
-    ["-lisp"] -> do
-        contents <- getContents
-        Lisp.runFile "-" contents
     ["-python"] -> Python.runRepl
-    ["-c", file] -> C.runFile file
-    ["-lisp", file] -> do
-        contents <- readFile file
-        Lisp.runFile file contents
     ["-python", file] -> do
         contents <- readFile file
         Python.runFile file contents
+    ["-compile", file] -> do
+        contents <- readFile file
+        case parsePython contents of
+            Left err -> putStrLn $ "Parse error: " ++ show err
+            Right exprs -> do
+                let instructions = concatMap compile exprs
+                putStrLn "Compiled Instructions:"
+                mapM_ print instructions
+                putStrLn "\nExecuting VM:"
+                result <- executeVM instructions
+                print result
     _ -> do
-        putStrLn "Usage: glados-interpreter [-c|-lisp|-python] [file]"
-        putStrLn "  -c            Use C interpreter"
-        putStrLn "  -lisp         Use Lisp interpreter"
+        putStrLn "Usage: glados-interpreter [-python|-compile] [file]"
         putStrLn "  -python       Use Python interpreter"
+        putStrLn "  -compile      Compile Python file"
         putStrLn "  [file]        Optional input file"
         putStrLn "  No args       Launch interactive menu"
         putStrLn "\nExamples:"
-        putStrLn "  glados-interpreter -c file.c"
-        putStrLn "  glados-interpreter -lisp file.scm"
-        putStrLn "  cat file.c | glados-interpreter -c"
-        putStrLn "  cat file.scm | glados-interpreter -lisp"
+        putStrLn "  glados-interpreter -python file.py"
+        putStrLn "  cat file.py | glados-interpreter -python"
+        putStrLn "  glados-interpreter -compile file.py"
 
--- Point d'entrée principal
+-- | Point d'entrée principal du programme
+-- | Configure la sortie sans buffer et lance soit le menu interactif
+-- | soit le traitement des arguments selon le cas
 main :: IO ()
 main = do
     hSetBuffering stdout NoBuffering
