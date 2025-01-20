@@ -11,8 +11,9 @@ import Language.Python.Types
 import qualified Text.ParserCombinators.Parsec.Token as P
 import Text.ParserCombinators.Parsec.Language (emptyDef)
 import Data.Functor.Identity (Identity)
+import Debug.Trace (trace)
 
--- Configuration du lexer Python
+-- Définition des règles lexicales pour le langage Python
 pythonDef :: P.GenLanguageDef String u Identity
 pythonDef = emptyDef
     { P.commentStart   = "\"\"\""
@@ -25,10 +26,11 @@ pythonDef = emptyDef
     , P.reservedOpNames = ["+", "-", "*", "/", "=", "==", "!=", "**"]
     }
 
+-- Création du lexer à partir des règles définies
 lexer :: P.GenTokenParser String u Identity
 lexer = P.makeTokenParser pythonDef
 
--- Extracteurs de tokens avec signatures de type
+-- Fonctions utilitaires pour l'analyse lexicale
 identifier :: Parser String
 identifier = P.identifier lexer
 
@@ -59,11 +61,11 @@ whiteSpace = P.whiteSpace lexer
 comma :: Parser String
 comma = P.comma lexer
 
--- Gestion des espaces et nouvelles lignes
+-- Analyse d'une fin de ligne
 endLine :: Parser ()
 endLine = void $ many1 (char '\n')
 
--- Parser pour les f-strings
+-- Analyse des f-strings (chaînes formatées)
 fstring :: Parser PyValue
 fstring = do
     char 'f'
@@ -79,7 +81,7 @@ fstring = do
         return $ show e
     fstringText = many1 (noneOf "{}\"\n")
 
--- Expressions avec opérateur de puissance
+-- Analyse des expressions avec priorité des opérateurs
 expr :: Parser PyExpr
 expr = buildExpressionParser operators term <?> "expression"
   where
@@ -91,13 +93,14 @@ expr = buildExpressionParser operators term <?> "expression"
                    Infix (reservedOp "-" >> return (PyBinOp "-")) AssocLeft]
                 ]
 
+-- Analyse des termes de base d'une expression
 term :: Parser PyExpr
 term = try functionCall
     <|> try variable
     <|> literal
     <|> parens expr
 
--- Valeurs littérales
+-- Analyse des valeurs littérales
 literal :: Parser PyExpr
 literal = PyLit <$> (
     try (PyFloat <$> float)
@@ -115,10 +118,11 @@ literal = PyLit <$> (
             PyLit v -> return v
             _ -> fail "Expected literal value in list"
 
--- Variables et assignations
+-- Analyse des variables
 variable :: Parser PyExpr
 variable = PyVar <$> identifier
 
+-- Analyse des assignations
 assignment :: Parser PyExpr
 assignment = do
     name <- identifier
@@ -128,7 +132,7 @@ assignment = do
     value <- expr
     return $ PyAssign name value
 
--- Fonctions
+-- Analyse des définitions de fonctions
 functionDef :: Parser PyExpr
 functionDef = do
     whiteSpace
@@ -141,13 +145,14 @@ functionDef = do
     body <- indentedBlock
     return $ PyFuncDef name params body
 
+-- Analyse des appels de fonctions
 functionCall :: Parser PyExpr
 functionCall = do
     name <- identifier
     args <- parens (sepBy expr comma)
     return $ PyFuncCall name args
 
--- Programme complet
+-- Analyse d'un programme complet
 program :: Parser [PyExpr]
 program = do
     whiteSpace
@@ -155,7 +160,7 @@ program = do
     eof
     return stmts
 
--- Instructions
+-- Analyse des instructions
 statement :: Parser PyExpr
 statement = do
     whiteSpace
@@ -173,15 +178,18 @@ indentedBlock = do
         then head stmts 
         else PyBlock stmts
 
+-- Analyse d'une ligne indentée
 indentedLine :: Parser PyExpr
 indentedLine = do
-    spaces <- many (char ' ')
-    when (length spaces < 4) $ fail "Expected indentation"
-    stmt <- try returnStmt <|> try statement
+    indent <- many (char ' ')
+    let n = length indent
+    when (n /= 4) $
+        fail "Expected indentation of 4 spaces"
+    stmt <- try returnStmt <|> try statement 
     optional endLine
     return stmt
 
--- Return statement
+-- Analyse d'une instruction return
 returnStmt :: Parser PyExpr
 returnStmt = do
     reserved "return"
@@ -189,7 +197,7 @@ returnStmt = do
     expr <- expr
     return $ PyReturn expr
 
--- Point d'entrée principal
+-- Point d'entrée principal du parser
 parsePython :: String -> Either ParseError [PyExpr]
 parsePython = parse (do
     result <- program

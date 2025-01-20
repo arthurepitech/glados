@@ -16,19 +16,19 @@ import Language.Python.Types
 import Language.Python.Parser
 import Language.Python.Evaluator
 
--- État global de l'interpréteur
+-- | État global de l'interpréteur contenant l'environnement d'exécution
 data InterpreterState = InterpreterState
     { environment :: PyEnv
     }
 
 type Interpreter a = StateT InterpreterState IO a
 
--- Évalue une expression en maintenant l'état
+-- | Évalue une expression en maintenant l'état de l'interpréteur
+-- | Gère les cas spéciaux comme les assignations et définitions de fonctions
 evalWithState :: PyExpr -> Interpreter (Either String PyValue)
 evalWithState expr = do
     state <- get
     case expr of
-        -- Gestion spéciale des assignations
         PyAssign name valueExpr -> do
             valueResult <- liftIO $ evalPyExpr valueExpr (environment state)
             case valueResult of
@@ -37,18 +37,16 @@ evalWithState expr = do
                     return $ Right val
                 Left err -> return $ Left err
         
-        -- Gestion spéciale des définitions de fonctions
         PyFuncDef name params body -> do
             let func = mkPyFunction params body (environment state)
             modify $ \s -> s { environment = Map.insert name func (environment s) }
             return $ Right PyNone
         
-        -- Pour toutes les autres expressions
         _ -> do
             result <- liftIO $ evalPyExpr expr (environment state)
             return result
 
--- Évalue une liste d'expressions
+-- | Évalue une séquence d'expressions et affiche les résultats appropriés
 evalProgram :: [PyExpr] -> Interpreter ()
 evalProgram exprs = do
     forM_ exprs $ \expr -> do
@@ -64,18 +62,18 @@ evalProgram exprs = do
                     PyReturnValue v -> liftIO $ print v
                     _ -> liftIO $ print val
 
--- Fonction utilitaire pour obtenir la valeur d'une variable
+-- | Récupère la valeur d'une variable depuis l'environnement
 getVariable :: String -> Interpreter (Maybe PyValue)
 getVariable name = do
     state <- get
     return $ Map.lookup name (environment state)
 
--- Fonction utilitaire pour définir une variable
+-- | Définit ou met à jour une variable dans l'environnement
 setVariable :: String -> PyValue -> Interpreter ()
 setVariable name value = do
     modify $ \s -> s { environment = Map.insert name value (environment s) }
 
--- Initialisation de l'environnement avec les fonctions primitives
+-- | Crée l'environnement initial avec les fonctions primitives Python
 initEnv :: IO PyEnv
 initEnv = return $ Map.fromList
     [ ("print", PyPrimFunc "print")
@@ -88,11 +86,13 @@ initEnv = return $ Map.fromList
     , ("list", PyPrimFunc "list")
     ]
 
+-- | Initialise l'état de l'interpréteur avec l'environnement par défaut
 initState :: IO InterpreterState
 initState = do
     env <- initEnv
     return $ InterpreterState env
 
+-- | Exécute du code Python fourni sous forme de chaîne de caractères
 runFileContent :: String -> IO ()
 runFileContent content = do
     case parsePython content of
@@ -101,9 +101,11 @@ runFileContent content = do
             initSt <- initState
             void $ runStateT (evalProgram exprs) initSt
 
+-- | Exécute un fichier Python
 runFile :: FilePath -> String -> IO ()
 runFile _ content = runFileContent content
 
+-- | Lance un REPL (Read-Eval-Print Loop) interactif pour Python
 runRepl :: IO ()
 runRepl = do
     putStrLn "Python Interpreter"

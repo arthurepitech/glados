@@ -5,40 +5,40 @@ module Language.Python.Common
 import Language.Python.Types
 import Language.Python.VM.Types
 import qualified Data.Map as Map
+import Debug.Trace (trace)
 
+-- | Compile une expression Python en instructions pour la machine virtuelle
 compile :: PyExpr -> [VMInstruction]
 compile expr = case expr of
-    -- Valeurs littérales
+    -- Charge une valeur littérale sur la pile
     PyLit val@(PyList _) -> [LOAD_CONST val]
     PyLit val -> [LOAD_CONST val]
     
-    -- Variables
+    -- Charge une variable sur la pile
     PyVar name -> [LOAD_VAR name]
     
-    -- Assignation
+    -- Compile une assignation de variable
     PyAssign name value -> case value of
         PyFuncCall {} -> 
-            compile value ++  -- Compile l'appel de fonction
-            [STORE_VAR name]  -- Stocke le résultat dans la variable
+            compile value ++ [STORE_VAR name]
         _ -> 
-            compile value ++ 
-            [STORE_VAR name]
+            compile value ++ [STORE_VAR name]
     
-    -- Opérations binaires avec optimisations
+    -- Compile les opérations binaires avec optimisations pour les cas simples
     PyBinOp op left right -> case (op, left, right) of
-        -- Optimisations pour les chaînes
+        -- Optimise la concaténation de chaînes littérales
         ("+", PyLit (PyString s1), PyLit (PyString s2)) ->
             [LOAD_CONST (PyString $ s1 ++ s2)]
         ("*", PyLit (PyString s), PyLit (PyInt n)) ->
             [LOAD_CONST (PyString $ concat $ replicate (fromInteger n) s)]
             
-        -- Optimisations pour les listes
+        -- Optimise les opérations sur les listes littérales
         ("*", PyLit (PyList l), PyLit (PyInt n)) ->
             [LOAD_CONST (PyList $ concat $ replicate (fromInteger n) l)]
         ("+", PyLit (PyList l1), PyLit (PyList l2)) ->
             [LOAD_CONST (PyList $ l1 ++ l2)]
             
-        -- Optimisations arithmétiques
+        -- Optimise les opérations arithmétiques sur les littéraux
         ("+", PyLit (PyInt n1), PyLit (PyInt n2)) ->
             [LOAD_CONST (PyInt $ n1 + n2)]
         ("+", PyLit (PyFloat f1), PyLit (PyFloat f2)) ->
@@ -56,7 +56,7 @@ compile expr = case expr of
         ("/", PyLit (PyFloat f1), PyLit (PyFloat f2)) ->
             [LOAD_CONST (PyFloat $ f1 / f2)]
             
-        -- Optimisations pour les comparaisons
+        -- Optimise les comparaisons sur les littéraux
         ("==", PyLit v1, PyLit v2) ->
             [LOAD_CONST (PyBool $ v1 == v2)]
         ("!=", PyLit v1, PyLit v2) ->
@@ -70,16 +70,16 @@ compile expr = case expr of
         (">=", PyLit (PyInt n1),  PyLit (PyInt n2)) ->
             [LOAD_CONST (PyBool $ n1 >= n2)]
         
-        -- Cas général
+        -- Compile l'opération binaire générique
         _ -> compile left ++ compile right ++ [BINARY_OP op]
     
-    -- Opérations unaires
+    -- Compile les opérations unaires avec optimisations pour les littéraux
     PyUnaryOp op e -> case (op, e) of
         ("-", PyLit (PyInt n)) -> [LOAD_CONST (PyInt (-n))]
         ("-", PyLit (PyFloat f)) -> [LOAD_CONST (PyFloat (-f))]
         _ -> compile e ++ [UNARY_OP op]
     
-    -- Structures de contrôle
+    -- Compile une structure conditionnelle if-then-else
     PyIf cond thenExpr elseExpr -> 
         let thenCode = compile thenExpr
             elseCode = compile elseExpr
@@ -90,9 +90,10 @@ compile expr = case expr of
            ++ [JUMP (length elseCode)] 
            ++ elseCode
     
+    -- Compile un bloc d'expressions
     PyBlock exprs -> concatMap compile exprs
     
-    -- Fonctions
+    -- Compile une définition de fonction
     PyFuncDef name params body -> 
         let compiledBody = compile body
             code = if not (any isReturnInstruction compiledBody)
@@ -101,20 +102,17 @@ compile expr = case expr of
             func = PyFunction params body Map.empty
         in [LOAD_CONST func, STORE_VAR name]
       where
-        -- Détecte s'il y a au moins un RETURN dans la liste d'instructions compilées
         isReturnInstruction RETURN = True
         isReturnInstruction _ = False
     
-    -- Appels de fonction
+    -- Compile un appel de fonction
     PyFuncCall name args -> 
-        -- Compilation dans l'ordre NORMAL (pas de reverse ici)
-        concatMap compile args ++ 
-        [CALL name (length args)]
+        concatMap compile args ++ [CALL name (length args)]
     
-    -- Return
+    -- Compile une instruction return
     PyReturn e -> compile e ++ [RETURN]
     
-    -- Puissance
+    -- Compile une opération de puissance avec optimisations pour les littéraux
     PyPower base exp -> case (base, exp) of
         (PyLit (PyInt b), PyLit (PyInt e)) ->
             [LOAD_CONST (PyInt $ b ^ e)]
@@ -126,10 +124,10 @@ compile expr = case expr of
             [LOAD_CONST (PyFloat $ b ** e)]
         _ -> compile base ++ compile exp ++ [BINARY_OP "**"]
     
-    -- F-strings
+    -- Compile une f-string en concaténant ses parties
     PyFString _ parts -> 
         let compiledParts = concatMap compile parts
         in compiledParts ++ replicate (length parts - 1) (BINARY_OP "+")
     
-    -- Non implémenté
+    -- Expression non supportée
     _ -> error $ "Not implemented: " ++ show expr

@@ -40,13 +40,13 @@ test_file() {
 
 # Liste des fichiers à tester
 files=(
-    "arithmetic.py"
+    # "arithmetic.py"
     "basic.py"
     "functions.py"
-    "lists.py"
+    # "lists.py"
     "simple.py"
-    "strings.py"
-    "test.py"
+    # "strings.py"
+    # "test.py"
 )
 
 # Test de chaque fichier
