@@ -25,7 +25,7 @@ jobs:
 
       - name: Install HLint
         run: |
-          curl -sSL https://get.haskellstack.org/ | sh
+          curl -sSL https://get.haskellstack.org/ | sh -s - -f
           stack install hlint
 
       - name: Run HLint
@@ -50,7 +50,7 @@ jobs:
 
       - name: Install Stylish-Haskell
         run: |
-          curl -sSL https://get.haskellstack.org/ | sh
+          curl -sSL https://get.haskellstack.org/ | sh -s - -f
           stack install stylish-haskell
 
       - name: Run Stylish-Haskell Check
