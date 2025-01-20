@@ -32,16 +32,24 @@ jobs:
         curl -sSL https://get.haskellstack.org/ | sh -s - -f
 
     - name: Build Project
-      run: |
-        stack setup --install-ghc
-        stack build
+      run: make
 
     - name: Copy Binaries
       run: |
         mkdir -p dist
-        cp "$(stack path --local-install-root)/bin/glados-interpreter" dist/
+        # Copie les binaires individuels
+        cp glados-interpreter dist/
+        cp glados-compiler dist/
+        cp glados-vm dist/
+        
+        # Crée un tarball pour chaque binaire
         cd dist
         tar czf glados-interpreter.tar.gz glados-interpreter
+        tar czf glados-compiler.tar.gz glados-compiler
+        tar czf glados-vm.tar.gz glados-vm
+        
+        # Crée un tarball contenant tous les binaires
+        tar czf glados-all.tar.gz glados-*
         cd ..
 
     - name: Create Release
@@ -51,11 +59,16 @@ jobs:
         prerelease: false
         title: Release ${{ github.ref_name }}
         files: |
-          dist/glados-interpreter.tar.gz
+          dist/glados-all.tar.gz
           dist/glados-interpreter
+          dist/glados-compiler
+          dist/glados-vm
+          dist/glados-interpreter.tar.gz
+          dist/glados-compiler.tar.gz
+          dist/glados-vm.tar.gz
 
     - name: Clean Up
       if: always()
       run: |
-        stack clean
+        make fclean
         rm -rf dist
