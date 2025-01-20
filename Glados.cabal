@@ -123,12 +123,12 @@ test-suite Glados-test
   type: exitcode-stdio-1.0
   main-is: Spec.hs
   other-modules:
-      TestHelper
-      TestIntegration
-      TestPythonEvaluator
-      TestPythonInterpreter
-      TestPythonParser
-      TestPythonTypes
+      Language.Python.CompilerSpec
+      Language.Python.EvaluatorSpec
+      Language.Python.IntegrationSpec
+      Language.Python.InterpreterSpec
+      Language.Python.ParserSpec
+      Language.Python.VMSpec
       Paths_Glados
   hs-source-dirs:
       test

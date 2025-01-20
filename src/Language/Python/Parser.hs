@@ -12,6 +12,7 @@ import qualified Text.ParserCombinators.Parsec.Token as P
 import Text.ParserCombinators.Parsec.Language (emptyDef)
 import Data.Functor.Identity (Identity)
 import Debug.Trace (trace)
+import Data.Maybe (fromMaybe)
 
 -- Définition des règles lexicales pour le langage Python
 pythonDef :: P.GenLanguageDef String u Identity
@@ -162,13 +163,10 @@ program = do
 
 -- Analyse des instructions
 statement :: Parser PyExpr
-statement = do
-    whiteSpace
-    stmt <- try assignment
-        <|> try functionCall
+statement = try ifStatement
+        <|> try whileStatement
+        <|> try assignment
         <|> expr
-    optional endLine
-    return stmt
 
 -- Gestion des blocs indentés
 indentedBlock :: Parser PyExpr
@@ -197,9 +195,61 @@ returnStmt = do
     expr <- expr
     return $ PyReturn expr
 
+-- Modifier les parseurs pour les structures de contrôle
+ifStatement :: Parser PyExpr
+ifStatement = do
+    reserved "if"
+    condition <- expr
+    char ':'
+    whiteSpace
+    thenBlock <- block
+    optional endLine
+    elseBlock <- optionMaybe (do
+        reserved "else"
+        char ':'
+        whiteSpace
+        block)
+    -- Convertir les blocs en PyBlock
+    return $ PyIf condition 
+                 (PyBlock thenBlock) 
+                 (maybe (PyBlock []) PyBlock elseBlock)
+
+whileStatement :: Parser PyExpr
+whileStatement = do
+    reserved "while"
+    condition <- expr
+    char ':'
+    whiteSpace
+    bodyStmts <- block
+    -- Convertir le bloc en PyBlock
+    return $ PyWhile condition (PyBlock bodyStmts)
+
+block :: Parser [PyExpr]
+block = do
+    indent
+    stmts <- many1 (do
+        stmt <- statement
+        optional endLine
+        return stmt)
+    dedent
+    return stmts
+
 -- Point d'entrée principal du parser
 parsePython :: String -> Either ParseError [PyExpr]
 parsePython = parse (do
     result <- program
     eof
     return result) "python"
+
+-- Ajouter ces fonctions utilitaires au début du fichier, après les imports
+colon :: Parser String
+colon = P.colon lexer
+
+indent :: Parser ()
+indent = do
+    spaces <- many (char ' ')
+    when (length spaces /= 4) $
+        fail "Expected indentation of 4 spaces"
+
+dedent :: Parser ()
+dedent = return ()  -- Pour l'instant, on simplifie la gestion de l'indentation

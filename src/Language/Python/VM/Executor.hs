@@ -1,17 +1,16 @@
 {-# LANGUAGE LambdaCase #-}
 module Language.Python.VM.Executor
     ( executeVM
+    , executeInstructions
+    , getCurrentFrame
     ) where
 
 import qualified Data.Map as Map
-import Data.List (intersperse)
 import Control.Monad.State
 import Control.Monad.Except
-import Control.Monad.Reader
 import Language.Python.Types
 import Language.Python.VM.Types
 import Language.Python.Common (compile)
-import Language.Python.Evaluator (eval)
 
 -- | Execute les instructions de la machine virtuelle Python
 -- Retourne soit une erreur soit la liste des valeurs produites
@@ -26,10 +25,9 @@ executeVM instructions = runExceptT $ do
             }
     (_, finalState) <- runStateT (runVM instructions) initialState
     liftIO $ putStrLn "=== VM execution finished ==="
-    -- Affiche la sortie en ordre inverse (car on accumule en haut de liste):
     liftIO $ mapM_ putStr (reverse $ output finalState)
     case frames finalState of
-        (topFrame:_) -> return []
+        (frame:_) -> return $ frameValues frame
         [] -> throwError "No frames available"
   where
     initFrame = Frame Map.empty [] 0 Nothing
@@ -88,6 +86,18 @@ executeInstruction instr = case instr of
         right <- popValue
         left <- popValue
         case (op, left, right) of
+            (">", PyInt l, PyInt r) -> 
+                pushValue (PyBool $ l > r) >> return Continue
+            ("<", PyInt l, PyInt r) -> 
+                pushValue (PyBool $ l < r) >> return Continue
+            (">=", PyInt l, PyInt r) -> 
+                pushValue (PyBool $ l >= r) >> return Continue
+            ("<=", PyInt l, PyInt r) -> 
+                pushValue (PyBool $ l <= r) >> return Continue
+            ("==", PyInt l, PyInt r) -> 
+                pushValue (PyBool $ l == r) >> return Continue
+            ("!=", PyInt l, PyInt r) -> 
+                pushValue (PyBool $ l /= r) >> return Continue
             ("+", PyInt n1, PyInt n2) -> do
                 pushValue $ PyInt (n1 + n2)
                 return Continue
@@ -233,13 +243,20 @@ executeInstruction instr = case instr of
         val <- popValue
         return $ Return val
     
-    JUMP addr -> return $ Jump addr
+    JUMP addr -> do
+        pc <- gets currentPC
+        modify $ \s -> s { currentPC = pc + addr }
+        return Continue
 
     JUMP_IF_FALSE offset -> do
-        cond <- popValue
-        case cond of
-            PyBool False -> return $ Jump offset
-            _ -> return Continue
+        condition <- popValue
+        case condition of
+            PyBool False -> do
+                pc <- gets currentPC
+                modify $ \s -> s { currentPC = pc + offset }
+                return Continue
+            PyBool True -> return Continue
+            _ -> return $ Error "Condition must be boolean"
 
     MAKE_LIST n -> do
         items <- replicateM n popValue
