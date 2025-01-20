@@ -1,4 +1,4 @@
-{-# LANGUAGE DeriveGeneric #-}  -- Nécessaire pour la dérivation automatique des instances Binary
+{-# LANGUAGE DeriveGeneric #-}
 {-# OPTIONS_GHC -fno-warn-orphans #-}
 
 module Language.Python.Types

@@ -12,7 +12,7 @@ test_file() {
     
     # Test avec l'interpréteur
     echo -e "\n${GREEN}Running interpreter:${NC}"
-    output=$(./glados-interpreter -python "test/files/$file" 2>&1)
+    output=$(./glados-interpreter -p "test/files/$file" 2>&1)
     echo "$output"
     
     # Test avec compilation

@@ -8,17 +8,16 @@ copyright: "2025 Epitech"
 
 dependencies:
   - base >= 4.7 && < 5
-  - mtl
-  - containers
   - parsec
-  - text
-  - transformers
+  - containers
+  - mtl
+  - binary
+  - bytestring
   - haskeline
+  - transformers
   - directory
   - filepath
-  - bytestring
-  - array
-  - binary
+  - text
 
 ghc-options:
   - -Wall
@@ -39,11 +38,16 @@ library:
     - Language.Python.Parser
     - Language.Python.Evaluator
     - Language.Python.Interpreter
-    - Language.Python.Compiler
+    - Language.Python.Common
     - Language.Python.VM
     - Language.Python.VM.Types
     - Language.Python.VM.Executor
-    - Language.Python.Common
+    - Language.Python.Compiler
+    - Language.Lisp.Types
+    - Language.Lisp.Parser
+    - Language.Lisp.Evaluator
+    - Language.Lisp.Interpreter
+    - Language.Lisp.Primitives
 
 executables:
   glados-interpreter:

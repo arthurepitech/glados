@@ -25,19 +25,23 @@ library
       Language.Python.Parser
       Language.Python.Evaluator
       Language.Python.Interpreter
-      Language.Python.Compiler
+      Language.Python.Common
       Language.Python.VM
       Language.Python.VM.Types
       Language.Python.VM.Executor
-      Language.Python.Common
+      Language.Python.Compiler
+      Language.Lisp.Types
+      Language.Lisp.Parser
+      Language.Lisp.Evaluator
+      Language.Lisp.Interpreter
+      Language.Lisp.Primitives
   other-modules:
       Paths_Glados
   hs-source-dirs:
       src
   ghc-options: -Wall -Wcompat -Widentities -Wincomplete-record-updates -Wincomplete-uni-patterns -Wmissing-export-lists -Wmissing-home-modules -Wpartial-fields -Wredundant-constraints
   build-depends:
-      array
-    , base >=4.7 && <5
+      base >=4.7 && <5
     , binary
     , bytestring
     , containers
@@ -59,7 +63,6 @@ executable glados-compiler
   ghc-options: -Wall -Wcompat -Widentities -Wincomplete-record-updates -Wincomplete-uni-patterns -Wmissing-export-lists -Wmissing-home-modules -Wpartial-fields -Wredundant-constraints -threaded -rtsopts -with-rtsopts=-N
   build-depends:
       Glados
-    , array
     , base >=4.7 && <5
     , binary
     , bytestring
@@ -82,7 +85,6 @@ executable glados-interpreter
   ghc-options: -Wall -Wcompat -Widentities -Wincomplete-record-updates -Wincomplete-uni-patterns -Wmissing-export-lists -Wmissing-home-modules -Wpartial-fields -Wredundant-constraints -threaded -rtsopts -with-rtsopts=-N
   build-depends:
       Glados
-    , array
     , base >=4.7 && <5
     , binary
     , bytestring
@@ -105,7 +107,6 @@ executable glados-vm
   ghc-options: -Wall -Wcompat -Widentities -Wincomplete-record-updates -Wincomplete-uni-patterns -Wmissing-export-lists -Wmissing-home-modules -Wpartial-fields -Wredundant-constraints -threaded -rtsopts -with-rtsopts=-N
   build-depends:
       Glados
-    , array
     , base >=4.7 && <5
     , binary
     , bytestring
@@ -137,7 +138,6 @@ test-suite Glados-test
       Glados
     , HUnit
     , QuickCheck
-    , array
     , base >=4.7 && <5
     , binary
     , bytestring
