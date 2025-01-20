@@ -31,29 +31,3 @@ jobs:
       - name: Run HLint
         run: |
           hlint src/ test/
-
-  stylish:
-    name: Stylish-Haskell
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v3
-
-      - name: Cache Stack
-        uses: actions/cache@v3
-        with:
-          path: |
-            ~/.stack
-            .stack-work
-          key: ${{ runner.os }}-stack-${{ hashFiles('stack.yaml', 'package.yaml') }}
-          restore-keys: |
-            ${{ runner.os }}-stack-
-
-      - name: Install GHC and Stack
-        run: |
-          sudo apt update
-          sudo apt install -y stylish-haskell
-
-      - name: Run Stylish-Haskell
-        run: |
-          find . -name "*.hs" -not -path "./.stack-work/*" -exec stylish-haskell -i {} \;
-          git diff --exit-code

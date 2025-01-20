@@ -7,7 +7,6 @@ on:
     branches: [ "**" ]
   workflow_dispatch:
   schedule:
-    # Workflow tous les dimanches à minuit
     - cron: '0 0 * * 0'
 
 jobs:
