@@ -2,11 +2,9 @@ name: Documentation
 
 on: 
   push:
-    branches:
-      - '**'
+    branches: [ "**" ]
   pull_request:
-    branches:
-      - '**'
+    branches: [ "**" ]
   workflow_dispatch:
   schedule:
     # Workflow tous les dimanches à minuit
@@ -99,4 +97,5 @@ jobs:
 
     - name: Clean Up
       if: always()
-      run: make fclean
+      run: |
+        stack clean

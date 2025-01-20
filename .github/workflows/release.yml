@@ -28,50 +28,41 @@ jobs:
     - name: Install GHC and Stack
       run: |
         sudo apt update
-        sudo apt install -y ghc
-        curl -sSL https://get.haskellstack.org/ | sh
+        sudo apt install -y g++ gcc libc6-dev libffi-dev libgmp-dev make xz-utils zlib1g-dev gnupg ghc
+        curl -sSL https://get.haskellstack.org/ | sh -s - -f
 
     - name: Build Project
       run: |
-        stack setup
+        stack setup --install-ghc
         stack build
-        mkdir -p dist
 
     - name: Copy Binaries
       run: |
-        # Copie les exécutables dans le dossier dist/
+        mkdir -p dist
         cp "$(stack path --local-install-root)/bin/glados-interpreter" dist/
-        cp "$(stack path --local-install-root)/bin/glados-compiler" dist/
-        cp "$(stack path --local-install-root)/bin/glados-vm" dist/
-        
-        # Crée un tarball des binaires
         cd dist
-        tar czf glados-binaries.tar.gz glados-*
+        tar czf glados-interpreter.tar.gz glados-interpreter
         cd ..
 
     - name: Create Release
       uses: softprops/action-gh-release@v1
       with:
         files: |
-          dist/glados-binaries.tar.gz
+          dist/glados-interpreter.tar.gz
           dist/glados-interpreter
-          dist/glados-compiler
-          dist/glados-vm
         name: Release ${{ github.ref_name }}
         body: |
           Release ${{ github.ref_name }}
           
           Cette release contient :
           - glados-interpreter : Interpréteur Python
-          - glados-compiler : Compilateur Python vers bytecode
-          - glados-vm : Machine virtuelle pour exécuter le bytecode
         draft: false
         prerelease: false
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-    - name: Cleanup
+    - name: Clean Up
       if: always()
       run: |
+        stack clean
         rm -rf dist
-        rm -rf .stack-work

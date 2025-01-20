@@ -25,24 +25,14 @@ jobs:
 
       - name: Install HLint
         run: |
-          sudo apt-get update
-          sudo apt-get install -y g++ gcc libc6-dev libffi-dev libgmp-dev make xz-utils zlib1g-dev gnupg
+          sudo apt update
+          sudo apt install -y g++ gcc libc6-dev libffi-dev libgmp-dev make xz-utils zlib1g-dev gnupg ghc
           curl -sSL https://get.haskellstack.org/ | sh -s - -f
           stack install hlint --resolver lts-21.25
 
       - name: Run HLint
         run: |
-          ~/.local/bin/hlint \
-            src/Language/Python/VM.hs \
-            src/Language/Python/Compiler.hs \
-            src/Language/Python/Common.hs \
-            src/Language/Python/Parser.hs \
-            src/Language/Python/VM/Executor.hs \
-            test/Language/Python/CompilerSpec.hs \
-            test/Language/Python/VMSpec.hs \
-            test/Language/Python/IntegrationSpec.hs \
-            test/Language/Python/ParserSpec.hs \
-            test/Spec.hs
+          ~/.local/bin/hlint src/ test/
 
   stylish:
     name: Stylish-Haskell
@@ -50,14 +40,24 @@ jobs:
     steps:
       - uses: actions/checkout@v3
 
+      - name: Cache Stack
+        uses: actions/cache@v3
+        with:
+          path: |
+            ~/.stack
+            .stack-work
+          key: ${{ runner.os }}-stack-${{ hashFiles('stack.yaml', 'package.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-stack-
+
       - name: Install Stylish-Haskell
         run: |
-          sudo apt-get update
-          sudo apt-get install -y g++ gcc libc6-dev libffi-dev libgmp-dev make xz-utils zlib1g-dev gnupg
+          sudo apt update
+          sudo apt install -y g++ gcc libc6-dev libffi-dev libgmp-dev make xz-utils zlib1g-dev gnupg ghc
           curl -sSL https://get.haskellstack.org/ | sh -s - -f
           stack install stylish-haskell --resolver lts-21.25
 
-      - name: Run Stylish-Haskell Check
+      - name: Run Stylish-Haskell
         run: |
           find . -name "*.hs" -not -path "./.stack-work/*" -exec ~/.local/bin/stylish-haskell -i {} \;
           git diff --exit-code
