@@ -1,15 +1,16 @@
-module TestHelper (
-    runTestEval
-) where
+module TestHelper where
 
-import Common.Types
-import Control.Monad.Except
+import Language.Python.Types
+import Language.Python.Evaluator
+import qualified Data.Map as Map
 import Control.Monad.Reader
-import Interpreter.Environment (initializeEnv)
-import Interpreter.Evaluator   (eval)
+import Control.Monad.Except
 
-runTestEval :: Eval Value -> IO (Either TypeError Value)
-runTestEval evalExpr = do
-    env <- initializeEnv eval
-    let ctx = EvalContext env 0
-    runExceptT $ runReaderT evalExpr ctx
+evalExpr :: PyExpr -> IO (Either String PyValue)
+evalExpr expr = runExceptT $ runReaderT (eval expr) Map.empty
+
+evalWithEnv :: PyExpr -> PyEnv -> IO (Either String PyValue)
+evalWithEnv expr env = runExceptT $ runReaderT (eval expr) env
+
+makeTestEnv :: [(String, PyValue)] -> PyEnv
+makeTestEnv = Map.fromList 
