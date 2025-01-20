@@ -1,4 +1,3 @@
-{-# LANGUAGE LambdaCase #-}
 module Language.Python.VM.Executor
     ( executeVM
     , executeInstructions
@@ -68,7 +67,7 @@ executeInstruction instr = case instr of
             Just val -> do
                 pushValue val
                 return Continue
-            Nothing -> return $ Error $ "Variable not found: " ++ name
+            Nothing -> return . Error $ "Variable not found: " <> name
     
     STORE_VAR name -> do
         val <- popValue
@@ -111,10 +110,10 @@ executeInstruction instr = case instr of
                 pushValue $ PyFloat (f1 + fromIntegral n2)
                 return Continue
             ("+", PyString s1, PyString s2) -> do
-                pushValue $ PyString (s1 ++ s2)
+                pushValue $ PyString (s1 <> s2)
                 return Continue
             ("+", PyList l1, PyList l2) -> do
-                pushValue $ PyList (l1 ++ l2)
+                pushValue $ PyList (l1 <> l2)
                 return Continue
             
             ("-", PyInt n1, PyInt n2) -> do
@@ -177,7 +176,7 @@ executeInstruction instr = case instr of
                 pushValue $ PyFloat (f1 ** f2)
                 return Continue
             
-            _ -> return $ Error $ "Invalid operation: " ++ op ++ " on " ++ show left ++ " and " ++ show right
+            _ -> return . Error $ "Invalid operation: " <> op <> " on " <> show left <> " and " <> show right
     
     UNARY_OP op -> do
         val <- popValue
@@ -188,7 +187,7 @@ executeInstruction instr = case instr of
             ("-", PyFloat f) -> do
                 pushValue $ PyFloat (-f)
                 return Continue
-            _ -> return $ Error $ "Invalid unary operation: " ++ op ++ " on " ++ show val
+            _ -> return . Error $ "Invalid unary operation: " <> op <> " on " <> show val
     
     CALL name nargs -> do
         args <- replicateM nargs popValue
@@ -199,17 +198,16 @@ executeInstruction instr = case instr of
         case name of
             "print" -> do
                 let printStr = formatPrintOutput realArgs
-                modify $ \s -> s { output = (printStr ++ "\n") : output s }
+                modify $ \s -> s { output = (printStr <> "\n") : output s }
                 pushValue PyNone
                 return Continue
             _ -> do
                 case Map.lookup name (frameLocals frame) `mplus` Map.lookup name globals of
                     Just (PyFunction params body closure) -> do
-                        when (length params /= length realArgs) $
-                            throwError $ "Function '" ++ name ++ "' expects " 
-                                      ++ show (length params) ++ " arguments, but got " 
-                                      ++ show (length realArgs)
-                                      
+                        when (length params /= length realArgs) . throwError $ "Function '" <> name <> "' expects " 
+                                          <> show (length params) <> " arguments, but got " 
+                                          <> show (length realArgs)
+                        
                         let instructions = compile body
                         
                         let newFrame = Frame 
@@ -237,11 +235,10 @@ executeInstruction instr = case instr of
                         pushValue returnValue
                         return Continue
                         
-                    _ -> throwError $ "Function not found: " ++ name
+                    _ -> throwError $ "Function not found: " <> name
     
     RETURN -> do
-        val <- popValue
-        return $ Return val
+        Return <$> popValue
     
     JUMP addr -> do
         pc <- gets currentPC
@@ -320,7 +317,7 @@ lookupVariable name = do
             globals <- gets globalEnv
             case Map.lookup name globals of
                 Just val -> return val
-                Nothing -> throwError $ "Variable not found: " ++ name
+                Nothing -> throwError $ "Variable not found: " <> name
 
 -- | Stocke une variable dans la frame courante
 storeVariable :: String -> PyValue -> StateT VMState (ExceptT String IO) ()
@@ -335,9 +332,9 @@ formatPrintOutput [] = ""
 formatPrintOutput (x:xs) =
     let sep = if null xs then "" else " "
     in case x of
-         PyReturnValue v -> showValue v ++ sep ++ formatPrintOutput xs
-         PyNone          -> showValue PyNone ++ sep ++ formatPrintOutput xs
-         _               -> showValue x ++ sep ++ formatPrintOutput xs
+         PyReturnValue v -> showValue v <> sep <> formatPrintOutput xs
+         PyNone          -> showValue PyNone <> sep <> formatPrintOutput xs
+         _               -> showValue x <> sep <> formatPrintOutput xs
 
 -- | Convertit une valeur Python en chaîne de caractères
 showValue :: PyValue -> String
@@ -347,12 +344,12 @@ showValue (PyString s)    = s
 showValue (PyBool True)   = "True"
 showValue (PyBool False)  = "False"
 showValue (PyList vs)     =
-    "[" ++ unwords (map showValue vs) ++ "]"
+    "[" <> unwords (fmap showValue vs) <> "]"
 showValue (PyDict d)      =
-    "{" ++ unwords [ k ++ ":" ++ showValue v | (k,v) <- Map.toList d ] ++ "}"
+    "{" <> unwords [ k <> ":" <> showValue v | (k,v) <- Map.toList d ] <> "}"
 showValue PyNone          = "None"
-showValue (PyFunction p _ _)  = "<function " ++ unwords p ++ ">"
-showValue (PyPrimFunc nm)     = "<primitive " ++ nm ++ ">"
+showValue (PyFunction p _ _)  = "<function " <> unwords p <> ">"
+showValue (PyPrimFunc nm)     = "<primitive " <> nm <> ">"
 showValue (PyReturnValue val) = showValue val
 
 -- | Exécute une séquence d'instructions et gère les retours de fonction

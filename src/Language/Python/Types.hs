@@ -1,5 +1,4 @@
-{-# LANGUAGE DeriveGeneric #-}
-{-# LANGUAGE StandaloneDeriving #-}
+{-# LANGUAGE DeriveGeneric #-}  -- Nécessaire pour la dérivation automatique des instances Binary
 {-# OPTIONS_GHC -fno-warn-orphans #-}
 
 module Language.Python.Types
@@ -21,6 +20,7 @@ import Data.Binary.Put (putWord8)
 import Data.List (genericLength)
 import qualified Data.Text as T
 import qualified Data.ByteString as BS
+import Control.Monad (replicateM)
 
 -- | Type représentant l'environnement d'exécution Python qui associe des noms à des valeurs
 type PyEnv = Map.Map String PyValue
@@ -95,7 +95,7 @@ instance Eq PyValue where
     PyDict a == PyDict b = a == b
     PyReturnValue a == PyReturnValue b = a == b
     PyPrimFunc n1 == PyPrimFunc n2 = n1 == n2
-    PyFunction p1 b1 _ == PyFunction p2 b2 _ =
+    PyFunction p1 b1 _closure == PyFunction p2 b2 _ =
         (p1 == p2) && (b1 == b2)
     _ == _ = False
 
@@ -190,27 +190,26 @@ instance Binary PyExpr where
       7 -> PyFor <$> get <*> get <*> get
       8 -> do
         n <- get :: Get Int
-        es <- sequence (replicate n get)
+        es <- replicateM n get
         return (PyBlock es)
       9 -> do
         fnName <- get
         n <- get :: Get Int
-        ps <- sequence (replicate n get)
-        bod <- get
-        return (PyFuncDef fnName ps bod)
+        ps <- replicateM n get
+        PyFuncDef fnName ps <$> get
       10 -> do
         fnName <- get
         n <- get :: Get Int
-        as <- sequence (replicate n get)
+        as <- replicateM n get
         return (PyFuncCall fnName as)
       11 -> PyReturn <$> get
       12 -> do
         fStr <- get
         nb <- get :: Get Int
-        pts <- sequence (replicate nb get)
+        pts <- replicateM nb get
         return (PyFString fStr pts)
       13 -> PyPower <$> get <*> get
-      _ -> fail $ "Unknown tag for PyExpr: " ++ show tag
+      _ -> fail $ "Unknown tag for PyExpr: " <> show tag
 
 -- | Sérialisation des valeurs Python
 instance Binary PyValue where
@@ -258,19 +257,19 @@ instance Binary PyValue where
       3 -> PyBool <$> get
       4 -> do
         n <- get :: Get Int
-        xs <- sequence (replicate n get)
+        xs <- replicateM n get
         return (PyList xs)
       5 -> do
         n <- get :: Get Int
-        kvs <- sequence (replicate n ((,) <$> get <*> get))
+        kvs <- replicateM n ((,) <$> get <*> get)
         return (PyDict (Map.fromList kvs))
       6 -> return PyNone
       7 -> do
         n <- get :: Get Int
-        ps <- sequence (replicate n get)
+        ps <- replicateM n get
         bod <- get
         let c = Map.empty
         return (PyFunction ps bod c)
       8 -> PyPrimFunc <$> get
       9 -> PyReturnValue <$> get
-      _ -> fail $ "Unknown tag for PyValue: " ++ show tag
+      _ -> fail $ "Unknown tag for PyValue: " <> show tag

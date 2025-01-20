@@ -14,7 +14,7 @@ runVM instructions = do
     case result of
         Right (val:_) -> return val
         Right [] -> return PyNone
-        Left err -> error $ "VM execution failed: " ++ err
+        Left err -> error $ "VM execution failed: " <> err
 
 spec :: Spec
 spec = do

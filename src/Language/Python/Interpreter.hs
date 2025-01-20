@@ -17,9 +17,7 @@ import Language.Python.Parser
 import Language.Python.Evaluator
 
 -- | État global de l'interpréteur contenant l'environnement d'exécution
-data InterpreterState = InterpreterState
-    { environment :: PyEnv
-    }
+newtype InterpreterState = InterpreterState {environment :: PyEnv}
 
 type Interpreter a = StateT InterpreterState IO a
 
@@ -43,8 +41,7 @@ evalWithState expr = do
             return $ Right PyNone
         
         _ -> do
-            result <- liftIO $ evalPyExpr expr (environment state)
-            return result
+            liftIO $ evalPyExpr expr (environment state)
 
 -- | Évalue une séquence d'expressions et affiche les résultats appropriés
 evalProgram :: [PyExpr] -> Interpreter ()
@@ -52,10 +49,10 @@ evalProgram exprs = do
     forM_ exprs $ \expr -> do
         result <- evalWithState expr
         case result of
-            Left err -> liftIO $ putStrLn $ "Error: " ++ err
+            Left err -> liftIO . putStrLn $ "Error: " <> err
             Right val -> case expr of
                 PyFuncCall name _ | name == "print" -> return ()
-                PyFuncCall {} -> when (val /= PyNone) $ liftIO $ print val
+                PyFuncCall {} -> when (val /= PyNone) . liftIO $ print val
                 PyAssign {} -> return ()
                 _ -> case val of
                     PyNone -> return ()
@@ -66,7 +63,7 @@ evalProgram exprs = do
 getVariable :: String -> Interpreter (Maybe PyValue)
 getVariable name = do
     state <- get
-    return $ Map.lookup name (environment state)
+    gets (Map.lookup name . environment)
 
 -- | Définit ou met à jour une variable dans l'environnement
 setVariable :: String -> PyValue -> Interpreter ()
@@ -88,22 +85,20 @@ initEnv = return $ Map.fromList
 
 -- | Initialise l'état de l'interpréteur avec l'environnement par défaut
 initState :: IO InterpreterState
-initState = do
-    env <- initEnv
-    return $ InterpreterState env
+initState = InterpreterState <$> initEnv
 
 -- | Exécute du code Python fourni sous forme de chaîne de caractères
 runFileContent :: String -> IO ()
 runFileContent content = do
     case parsePython content of
-        Left err -> putStrLn $ "Parse error: " ++ show err
+        Left err -> putStrLn $ "Parse error: " <> show err
         Right exprs -> do
             initSt <- initState
             void $ runStateT (evalProgram exprs) initSt
 
 -- | Exécute un fichier Python
 runFile :: FilePath -> String -> IO ()
-runFile _ content = runFileContent content
+runFile _ = runFileContent
 
 -- | Lance un REPL (Read-Eval-Print Loop) interactif pour Python
 runRepl :: IO ()
@@ -126,12 +121,12 @@ runRepl = do
             Just "exit()" -> return ()
             Just input -> do
                 case parsePython input of
-                    Left err -> liftIO $ putStrLn $ "Parse error: " ++ show err
+                    Left err -> liftIO . putStrLn $ "Parse error: " <> show err
                     Right exprs -> do
                         (_, newSt) <- liftIO $ runStateT (evalProgram exprs) st
                         replLoop newSt
 
     completeFunc = H.completeWord Nothing " \t" $ \word ->
-        return $ map H.simpleCompletion $ filter (isPrefixOf word) keywords
+        return . fmap H.simpleCompletion $ filter (isPrefixOf word) keywords
     
     keywords = ["def", "if", "else", "while", "for", "in", "return", "True", "False", "None"]
