@@ -14,7 +14,7 @@ spec = do
             case compilePython input of
                 Right instructions -> 
                     instructions `shouldBe` [LOAD_CONST (PyInt 60)]
-                Left err -> expectationFailure $ "Compilation failed: " ++ err
+                Left err -> expectationFailure $ "Compilation failed: " <> err
                 
         it "compile correctement les fonctions" $ do
             let input = unlines
@@ -29,7 +29,7 @@ spec = do
                             Map.empty)
                         , STORE_VAR "add"
                         ]
-                Left err -> expectationFailure $ "Compilation failed: " ++ err
+                Left err -> expectationFailure $ "Compilation failed: " <> err
 
         it "compile correctement les opérations sur les chaînes" $ do
             let input = "\"Hello\" + \" \" + \"World\""
@@ -40,7 +40,7 @@ spec = do
                         , LOAD_CONST (PyString "World")
                         , BINARY_OP "+"
                         ]
-                Left err -> expectationFailure $ "Compilation failed: " ++ err
+                Left err -> expectationFailure $ "Compilation failed: " <> err
 
         it "compile correctement les opérations sur les listes" $ do
             let input = "[1, 2] + [3, 4]"
@@ -49,14 +49,14 @@ spec = do
                     instructions `shouldBe`
                         [ LOAD_CONST (PyList [PyInt 1, PyInt 2, PyInt 3, PyInt 4])
                         ]
-                Left err -> expectationFailure $ "Compilation failed: " ++ err
+                Left err -> expectationFailure $ "Compilation failed: " <> err
 
         it "compile correctement les expressions simples" $ do
             let input = "42"
             case compilePython input of
                 Right instructions -> 
                     instructions `shouldBe` [LOAD_CONST (PyInt 42)]
-                Left err -> expectationFailure $ "Compilation failed: " ++ err
+                Left err -> expectationFailure $ "Compilation failed: " <> err
                 
         it "compile correctement les assignations" $ do
             let input = "x = 42"
@@ -66,7 +66,7 @@ spec = do
                         [ LOAD_CONST (PyInt 42)
                         , STORE_VAR "x"
                         ]
-                Left err -> expectationFailure $ "Compilation failed: " ++ err
+                Left err -> expectationFailure $ "Compilation failed: " <> err
 
         describe "Optimisations" $ do
             it "optimise les expressions constantes" $ do
@@ -79,4 +79,4 @@ spec = do
                             , BINARY_OP "+"
                             , STORE_VAR "x"
                             ]
-                    Left err -> expectationFailure $ "Compilation failed: " ++ err
+                    Left err -> expectationFailure $ "Compilation failed: " <> err
