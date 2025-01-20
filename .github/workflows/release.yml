@@ -45,21 +45,14 @@ jobs:
         cd ..
 
     - name: Create Release
-      uses: softprops/action-gh-release@v1
+      uses: marvinpinto/action-automatic-releases@latest
       with:
+        repo_token: ${{ secrets.GITHUB_TOKEN }}
+        prerelease: false
+        title: Release ${{ github.ref_name }}
         files: |
           dist/glados-interpreter.tar.gz
           dist/glados-interpreter
-        name: Release ${{ github.ref_name }}
-        body: |
-          Release ${{ github.ref_name }}
-          
-          Cette release contient :
-          - glados-interpreter : Interpréteur Python
-        draft: false
-        prerelease: false
-      env:
-        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
     - name: Clean Up
       if: always()
