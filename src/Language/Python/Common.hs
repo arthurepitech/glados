@@ -5,7 +5,6 @@ module Language.Python.Common
 import Language.Python.Types
 import Language.Python.VM.Types
 import qualified Data.Map as Map
-import Debug.Trace (trace)
 
 -- | Compile une expression Python en instructions pour la machine virtuelle
 compile :: PyExpr -> [VMInstruction]
@@ -131,3 +130,33 @@ compile expr = case expr of
     
     -- Expression non supportée
     _ -> error $ "Not implemented: " ++ show expr
+optimizeExpr :: PyExpr -> PyExpr
+optimizeExpr expr = case expr of
+    PyBinOp "+" (PyLit (PyString s1)) (PyLit (PyString s2)) ->
+        PyLit (PyString $ s1 ++ s2)
+    PyBinOp op e1 e2 ->
+        let e1' = optimizeExpr e1
+            e2' = optimizeExpr e2
+        in case (e1', e2') of
+            (PyLit v1, PyLit v2) -> evaluateConstantOp op v1 v2
+            _ -> PyBinOp op e1' e2'
+    _ -> expr
+
+evaluateConstantOp :: String -> PyValue -> PyValue -> PyExpr
+evaluateConstantOp op v1 v2 = case (op, v1, v2) of
+    ("+", PyString s1, PyString s2) -> PyLit $ PyString $ s1 ++ s2
+    ("+", PyInt n1, PyInt n2) -> PyLit $ PyInt $ n1 + n2
+    ("*", PyInt n1, PyInt n2) -> PyLit $ PyInt $ n1 * n2
+    ("/", PyInt n1, PyInt n2) -> 
+        if n2 == 0 
+        then error "Division by zero"
+        else PyLit $ PyFloat $ fromIntegral n1 / fromIntegral n2
+    ("-", PyInt n1, PyInt n2) -> PyLit $ PyInt $ n1 - n2
+    ("**", PyInt n1, PyInt n2) -> PyLit $ PyInt $ n1 ^ n2
+    ("==", v1', v2') -> PyLit $ PyBool $ v1' == v2'
+    ("!=", v1', v2') -> PyLit $ PyBool $ v1' /= v2'
+    ("<", PyInt n1, PyInt n2) -> PyLit $ PyBool $ n1 < n2
+    (">", PyInt n1, PyInt n2) -> PyLit $ PyBool $ n1 > n2
+    ("<=", PyInt n1, PyInt n2) -> PyLit $ PyBool $ n1 <= n2
+    (">=", PyInt n1, PyInt n2) -> PyLit $ PyBool $ n1 >= n2
+    _ -> error $ "Unsupported constant operation: " ++ op ++ " on " ++ show v1 ++ " and " ++ show v2
