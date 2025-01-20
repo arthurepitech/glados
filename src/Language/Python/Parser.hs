@@ -73,7 +73,7 @@ fstring = do
     char '"'
     parts <- many (try fstringExpr <|> try fstringText)
     char '"'
-    return $ PyString $ concat parts
+    return . PyString $ concat parts
   where
     fstringExpr = do
         char '{'
@@ -130,8 +130,7 @@ assignment = do
     whiteSpace
     reservedOp "="
     whiteSpace
-    value <- expr
-    return $ PyAssign name value
+    PyAssign name <$> expr
 
 -- Analyse des définitions de fonctions
 functionDef :: Parser PyExpr
@@ -143,8 +142,7 @@ functionDef = do
     whiteSpace
     char ':'
     endLine
-    body <- indentedBlock
-    return $ PyFuncDef name params body
+    PyFuncDef name params <$> indentedBlock
 
 -- Analyse des appels de fonctions
 functionCall :: Parser PyExpr
@@ -192,8 +190,7 @@ returnStmt :: Parser PyExpr
 returnStmt = do
     reserved "return"
     whiteSpace
-    expr <- expr
-    return $ PyReturn expr
+    PyReturn <$> expr
 
 -- Modifier les parseurs pour les structures de contrôle
 ifStatement :: Parser PyExpr
@@ -220,9 +217,7 @@ whileStatement = do
     condition <- expr
     char ':'
     whiteSpace
-    bodyStmts <- block
-    -- Convertir le bloc en PyBlock
-    return $ PyWhile condition (PyBlock bodyStmts)
+    PyWhile condition . PyBlock <$> block
 
 block :: Parser [PyExpr]
 block = do

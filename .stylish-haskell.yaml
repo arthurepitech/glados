@@ -3,9 +3,9 @@ steps:
       cases: true
       top_level_patterns: true
       records: true
-      multi_way_if: true
+
   - imports:
-      align: group
+      align: global
       list_align: after_alias
       pad_module_names: true
       long_list_align: inline
@@ -13,17 +13,22 @@ steps:
       list_padding: 4
       separate_lists: true
       space_surround: false
+
   - language_pragmas:
       style: vertical
       align: true
       remove_redundant: true
+
   - trailing_whitespace: {}
+
 columns: 80
+
 newline: native
+
 language_extensions:
   - TemplateHaskell
   - QuasiQuotes
   - MultiParamTypeClasses
   - FlexibleContexts
   - FlexibleInstances
-  - OverloadedStrings 
+  - DeriveGeneric 
