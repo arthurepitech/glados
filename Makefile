@@ -23,6 +23,7 @@ fclean: clean
 	rm -f $(INTERPRETER)
 	rm -f $(COMPILER)
 	rm -f $(VM)
+	rm -f test/files/*.pyc
 	rm -rf .stack-work
 	rm -f .glados_history
 
