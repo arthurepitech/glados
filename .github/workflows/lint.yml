@@ -23,16 +23,22 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-stack-
 
-      - name: Install HLint
+      - name: Install GHC and Stack
         run: |
           sudo apt update
           sudo apt install -y g++ gcc libc6-dev libffi-dev libgmp-dev make xz-utils zlib1g-dev gnupg ghc
           curl -sSL https://get.haskellstack.org/ | sh -s - -f
-          stack install hlint --resolver lts-21.25 --allow-newer hlint
+
+      - name: Install HLint
+        run: |
+          # Installation directe de hlint via cabal
+          cabal update
+          cabal install hlint --overwrite-policy=always
 
       - name: Run HLint
         run: |
-          ~/.local/bin/hlint src/ test/
+          export PATH=$HOME/.cabal/bin:$PATH
+          hlint src/ test/
 
   stylish:
     name: Stylish-Haskell
@@ -50,14 +56,19 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-stack-
 
-      - name: Install Stylish-Haskell
+      - name: Install GHC and Stack
         run: |
           sudo apt update
           sudo apt install -y g++ gcc libc6-dev libffi-dev libgmp-dev make xz-utils zlib1g-dev gnupg ghc
           curl -sSL https://get.haskellstack.org/ | sh -s - -f
-          stack install stylish-haskell --resolver lts-21.25
+
+      - name: Install Stylish-Haskell
+        run: |
+          cabal update
+          cabal install stylish-haskell --overwrite-policy=always
 
       - name: Run Stylish-Haskell
         run: |
-          find . -name "*.hs" -not -path "./.stack-work/*" -exec ~/.local/bin/stylish-haskell -i {} \;
+          export PATH=$HOME/.cabal/bin:$PATH
+          find . -name "*.hs" -not -path "./.stack-work/*" -exec stylish-haskell -i {} \;
           git diff --exit-code
