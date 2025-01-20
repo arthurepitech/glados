@@ -3,16 +3,27 @@ name: Release
 on:
   push:
     tags:
-      - '*'
+      - 'v*'  # Déclenche sur les tags commençant par v (ex: v1.0.0)
 
 jobs:
   release:
+    name: Create Release
     runs-on: ubuntu-latest
     permissions:
       contents: write
-
+    
     steps:
     - uses: actions/checkout@v3
+
+    - name: Cache Stack
+      uses: actions/cache@v3
+      with:
+        path: |
+          ~/.stack
+          .stack-work
+        key: ${{ runner.os }}-stack-${{ hashFiles('stack.yaml', 'package.yaml') }}
+        restore-keys: |
+          ${{ runner.os }}-stack-
 
     - name: Install GHC and Stack
       run: |
@@ -20,16 +31,47 @@ jobs:
         sudo apt install -y ghc
         curl -sSL https://get.haskellstack.org/ | sh
 
-    - name: Build Binary
+    - name: Build Project
       run: |
         stack setup
-        make
+        stack build
         mkdir -p dist
-        cp glados-interpreter dist/
+
+    - name: Copy Binaries
+      run: |
+        # Copie les exécutables dans le dossier dist/
+        cp "$(stack path --local-install-root)/bin/glados-interpreter" dist/
+        cp "$(stack path --local-install-root)/bin/glados-compiler" dist/
+        cp "$(stack path --local-install-root)/bin/glados-vm" dist/
+        
+        # Crée un tarball des binaires
+        cd dist
+        tar czf glados-binaries.tar.gz glados-*
+        cd ..
 
     - name: Create Release
-      uses: marvinpinto/action-automatic-releases@latest
+      uses: softprops/action-gh-release@v1
       with:
-        repo_token: ${{ secrets.GITHUB_TOKEN }}
+        files: |
+          dist/glados-binaries.tar.gz
+          dist/glados-interpreter
+          dist/glados-compiler
+          dist/glados-vm
+        name: Release ${{ github.ref_name }}
+        body: |
+          Release ${{ github.ref_name }}
+          
+          Cette release contient :
+          - glados-interpreter : Interpréteur Python
+          - glados-compiler : Compilateur Python vers bytecode
+          - glados-vm : Machine virtuelle pour exécuter le bytecode
+        draft: false
         prerelease: false
-        files: dist/*
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+    - name: Cleanup
+      if: always()
+      run: |
+        rm -rf dist
+        rm -rf .stack-work
