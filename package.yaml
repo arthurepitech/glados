@@ -18,6 +18,7 @@ dependencies:
   - filepath
   - bytestring
   - array
+  - binary
 
 ghc-options:
   - -Wall
@@ -38,30 +39,44 @@ library:
     - Language.Python.Parser
     - Language.Python.Evaluator
     - Language.Python.Interpreter
+    - Language.Python.Compiler
+    - Language.Python.VM
     - Language.Python.VM.Types
     - Language.Python.VM.Executor
-    - Language.Python.Compiler
 
 executables:
   glados-interpreter:
     main: Main.hs
-    source-dirs: app
+    source-dirs: 
+      - app/interpreter
     ghc-options:
       - -threaded
       - -rtsopts
       - -with-rtsopts=-N
     dependencies:
       - Glados
-      - mtl
-      - containers
-      - parsec
-      - text
-      - transformers
-      - haskeline
-      - directory
-      - filepath
-      - bytestring
-      - array
+
+  glados-compiler:
+    main: Main.hs
+    source-dirs: 
+      - app/compiler
+    ghc-options:
+      - -threaded
+      - -rtsopts
+      - -with-rtsopts=-N
+    dependencies:
+      - Glados
+
+  glados-vm:
+    main: Main.hs
+    source-dirs: 
+      - app/vm
+    ghc-options:
+      - -threaded
+      - -rtsopts
+      - -with-rtsopts=-N
+    dependencies:
+      - Glados
 
 tests:
   Glados-test:

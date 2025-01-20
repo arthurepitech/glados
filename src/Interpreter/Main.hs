@@ -78,8 +78,7 @@ handleArgs args = case args of
                 putStrLn "Compiled Instructions:"
                 mapM_ print instructions
                 putStrLn "\nExecuting VM:"
-                let initialState = VMState [] Map.empty 0
-                result <- executeVM instructions initialState
+                result <- executeVM instructions
                 print result
     _ -> do
         putStrLn "Usage: glados-interpreter [-python|-compile] [file]"
