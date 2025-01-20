@@ -1,4 +1,4 @@
-{-# LANGUAGE FlexibleContexts #-}
+{-# LANGUAGE FlexibleContexts #-}  -- Nécessaire pour ReaderT/ExceptT stack
 module Language.Lisp.Primitives
     ( primitives
     , primitiveFunctions
@@ -52,21 +52,21 @@ primitives = [
     ]
 
 primitiveFunctions :: [(String, LispVal)]
-primitiveFunctions = map (\(name, _) -> (name, LPrimFunc name)) primitives
+primitiveFunctions = fmap (\(name, _) -> (name, LPrimFunc name)) primitives
 
 -- Opérations numériques
 numericBinop :: (Integer -> Integer -> Integer) -> [LispVal] -> LispEval LispVal
-numericBinop op [] = throwError $ NumArgs 2 []
-numericBinop op singleVal@[_] = throwError $ NumArgs 2 singleVal
-numericBinop op params = mapM unpackNum params >>= return . LNumber . foldl1 op
+numericBinop _ [] = throwError $ NumArgs 2 []
+numericBinop _ singleVal@[_] = throwError $ NumArgs 2 singleVal
+numericBinop op params = LNumber . foldl1 op <$> mapM unpackNum params
 
 numericUnaryOp :: (Integer -> Integer) -> [LispVal] -> LispEval LispVal
-numericUnaryOp op [x] = unpackNum x >>= return . LNumber . op
+numericUnaryOp op [x] = LNumber . op <$> unpackNum x
 numericUnaryOp _ args = throwError $ NumArgs 1 args
 
 numericFoldOp :: (Integer -> Integer -> Integer) -> [LispVal] -> LispEval LispVal
 numericFoldOp _ [] = throwError $ NumArgs 1 []
-numericFoldOp op params = mapM unpackNum params >>= return . LNumber . foldl1 op
+numericFoldOp op params = LNumber . foldl1 op <$> mapM unpackNum params
 
 -- Division sécurisée
 divOp :: [LispVal] -> LispEval LispVal
@@ -74,14 +74,14 @@ divOp [_, LNumber 0] = throwError $ Default "Error: division by zero"
 divOp [x, y] = do
     n1 <- unpackNum x
     n2 <- unpackNum y
-    return $ LNumber $ div n1 n2
+    return . LNumber $ div n1 n2
 divOp badArgList = throwError $ NumArgs 2 badArgList
 
 -- Factorielle
 factorial :: [LispVal] -> LispEval LispVal
 factorial [LNumber n]
     | n < 0 = throwError $ Default "factorial: negative number"
-    | otherwise = return $ LNumber $ product [1..n]
+    | otherwise = return . LNumber $ product [1..n]
 factorial [notNum] = throwError $ TypeMismatch "number" notNum
 factorial badArgList = throwError $ NumArgs 1 badArgList
 
@@ -89,7 +89,7 @@ factorial badArgList = throwError $ NumArgs 1 badArgList
 makeList :: [LispVal] -> LispEval LispVal
 makeList [LNumber n, val]
     | n < 0 = throwError $ Default "make-list: negative length"
-    | otherwise = return $ LList $ replicate (fromInteger n) val
+    | otherwise = return . LList $ replicate (fromInteger n) val
 makeList [notNum, _] = throwError $ TypeMismatch "number" notNum
 makeList badArgList = throwError $ NumArgs 2 badArgList
 
@@ -98,20 +98,20 @@ numBoolBinop :: (Integer -> Integer -> Bool) -> [LispVal] -> LispEval LispVal
 numBoolBinop op [x, y] = do
     left <- unpackNum x
     right <- unpackNum y
-    return $ LBool $ op left right
+    return . LBool $ op left right
 numBoolBinop op params = throwError $ NumArgs 2 params
 
 boolBoolBinop :: (Bool -> Bool -> Bool) -> [LispVal] -> LispEval LispVal
 boolBoolBinop op params = do
     bools <- mapM unpackBool params
-    return $ LBool $ foldl1 op bools
+    return . LBool $ foldl1 op bools
 
 unaryOp :: (LispVal -> LispEval LispVal) -> [LispVal] -> LispEval LispVal
 unaryOp f [v] = f v
 unaryOp _ args = throwError $ NumArgs 1 args
 
 notOp :: LispVal -> LispEval LispVal
-notOp (LBool b) = return $ LBool $ not b
+notOp (LBool b) = return . LBool $ not b
 notOp notBool = throwError $ TypeMismatch "boolean" notBool
 
 -- Opérations sur les listes
@@ -134,7 +134,7 @@ list :: [LispVal] -> LispEval LispVal
 list = return . LList
 
 listLength :: [LispVal] -> LispEval LispVal
-listLength [LList xs] = return $ LNumber $ toInteger $ length xs
+listLength [LList xs] = return . LNumber . toInteger $ length xs
 listLength [badArg] = throwError $ TypeMismatch "list" badArg
 listLength badArgList = throwError $ NumArgs 1 badArgList
 
@@ -174,15 +174,15 @@ stringAppend :: [LispVal] -> LispEval LispVal
 stringAppend [] = return $ LString ""
 stringAppend strs = do
     strings <- mapM unpackString strs
-    return $ LString $ concat strings
+    return . LString $ concat strings
 
 stringLength :: [LispVal] -> LispEval LispVal
-stringLength [LString s] = return $ LNumber $ toInteger $ length s
+stringLength [LString s] = return . LNumber . toInteger $ length s
 stringLength [badArg] = throwError $ TypeMismatch "string" badArg
 stringLength badArgList = throwError $ NumArgs 1 badArgList
 
 stringEq :: [LispVal] -> LispEval LispVal
-stringEq [LString s1, LString s2] = return $ LBool $ s1 == s2
+stringEq [LString s1, LString s2] = return . LBool $ s1 == s2
 stringEq [_, _] = throwError $ TypeMismatch "string" (LString "")
 stringEq badArgList = throwError $ NumArgs 2 badArgList
 

@@ -13,4 +13,6 @@
     within: []
 
 # Ignorer l'avertissement sur DeriveGeneric
-- ignore: {name: "Avoid restricted extensions", within: ["Language.Python.Types", "Language.Python.VM.Types"]} 
+- ignore: {name: "Avoid restricted extensions", within: ["Language.Python.Types", "Language.Python.VM.Types"]}
+
+- ignore: {name: "Avoid restricted extensions", within: ["Language.Lisp.Evaluator", "Language.Lisp.Primitives"]} 

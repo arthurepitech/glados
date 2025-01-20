@@ -35,24 +35,24 @@ data LispError
 
 instance Show LispVal where
     show (LAtom name) = name
-    show (LList contents) = "(" ++ unwordsList contents ++ ")"
+    show (LList contents) = "(" <> unwordsList contents <> ")"
     show (LNumber n) = show n
-    show (LString s) = "\"" ++ s ++ "\""
+    show (LString s) = "\"" <> s <> "\""
     show (LBool True) = "#t"
     show (LBool False) = "#f"
-    show (LPrimFunc name) = "<primitive " ++ name ++ ">"
-    show (LFunc {params = args}) = "(lambda (" ++ unwords args ++ ") ...)"
+    show (LPrimFunc name) = "<primitive " <> name <> ">"
+    show (LFunc {params = args}) = "(lambda (" <> unwords args <> ") ...)"
 
 instance Show LispError where
-    show (UnboundVar message) = "Unbound variable: " ++ message
-    show (BadSpecialForm message form) = message ++ ": " ++ show form
-    show (NotFunction message func) = message ++ ": " ++ show func
-    show (NumArgs expected found) = "Expected " ++ show expected 
-                                   ++ " args; found values " ++ unwordsList found
-    show (TypeMismatch expected found) = "Invalid type: expected " ++ expected
-                                        ++ ", found " ++ show found
-    show (ParseError parseErr) = "Parse error at " ++ parseErr
+    show (UnboundVar message) = "Unbound variable: " <> message
+    show (BadSpecialForm message form) = message <> ": " <> show form
+    show (NotFunction message func) = message <> ": " <> show func
+    show (NumArgs expected found) = "Expected " <> show expected 
+                                   <> " args; found values " <> unwordsList found
+    show (TypeMismatch expected found) = "Invalid type: expected " <> expected
+                                        <> ", found " <> show found
+    show (ParseError parseErr) = "Parse error at " <> parseErr
     show (Default message) = message
 
 unwordsList :: [LispVal] -> String
-unwordsList = unwords . map show
+unwordsList = unwords . fmap show

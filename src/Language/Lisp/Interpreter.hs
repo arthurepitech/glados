@@ -41,7 +41,7 @@ evalAndPrint env expr = do
 evalString :: LispEnv -> String -> IO ()
 evalString env input = 
     case parseLisp input of
-        Left err -> print $ ParseError $ show err
+        Left err -> print . ParseError $ show err
         Right exprs -> mapM_ (evalAndPrint env) exprs
 
 -- Traite le contenu d'un fichier
@@ -64,7 +64,7 @@ runRepl = do
     putStrLn "Type 'exit' to quit"
     env <- initEnv
     let completeFunc = H.completeWord Nothing " \t" $ \word ->
-            return $ map H.simpleCompletion $ filter (isPrefixOf word) primitiveNames
+            return . fmap H.simpleCompletion $ filter (isPrefixOf word) primitiveNames
         settings = H.Settings
             { H.complete = completeFunc
             , H.historyFile = Just ".lisp_history"
@@ -84,4 +84,4 @@ runRepl = do
 
 -- Liste des noms de primitives pour l'autocomplétion
 primitiveNames :: [String]
-primitiveNames = map fst primitives
+primitiveNames = fmap fst primitives
