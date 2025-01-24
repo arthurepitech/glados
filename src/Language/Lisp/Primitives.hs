@@ -28,7 +28,7 @@ primitives = [
     ("not", unaryOp notOp),
     -- Listes
     ("car", car),
-    ("cdr", cdr),
+    ("cdr", cdr), 
     ("cons", cons),
     ("list", list),
     ("length", listLength),
