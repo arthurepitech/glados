@@ -20,6 +20,10 @@ def add(a, b):
 result = add(5, 3)
 print("Add 5 + 3:", add(5, 3)) # 8
 print("add(5, 3) =", result) # 8
+print("Add 5 + 3:", add(5.5, 3.3)) # 8
+print("Add 5 + 3:", add("hello", "word")) # 8
+
+
 
 # Test avec variables
 x = 10

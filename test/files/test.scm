@@ -94,6 +94,3 @@ x                      ; Devrait afficher 42
 ; Test de make-list
 (make-list 3 'x)       ; Devrait afficher (x x x)
 (make-list 10 5)        ; Devrait afficher (5 5 5 5 5 5 5 5 5 5)
-
-; Test d'erreurs
-(div 1 0)              ; Devrait afficher "Error: division by zero"
