@@ -1,0 +1,8 @@
+# A call whose result is returned replaces its caller: a million of them run in constant
+# space.
+def count_down(n, steps):
+    if n == 0:
+        return steps
+    return count_down(n - 1, steps + 1)
+
+print(count_down(1000000, 0))

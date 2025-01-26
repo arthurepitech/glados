@@ -2,47 +2,241 @@ name: CI
 
 on:
   push:
-    branches: [ "**" ]
+    branches: [main]
   pull_request:
-    branches: [ "**" ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }} # releases queue, never cut short
 
 jobs:
-  build-and-test:
-    runs-on: ubuntu-latest
-
+  haskell:
+    name: Haskell build, tests and the subject's rules
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
     steps:
-    - uses: actions/checkout@v3
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4.3.0
+        with:
+          persist-credentials: false
+      # Every step runs in ci/env/Dockerfile: GHC 9.10.3 (the snapshot's), Stack, hlint and
+      # ormolu, pinned by digest and checksum. Stack keeps its packages in build/stack-root.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: build/stack-root
+          key: stack-${{ hashFiles('stack.yaml', 'stack.yaml.lock', 'glados.cabal', 'ci/env/Dockerfile') }}
+          restore-keys: stack-
+      - name: Build with -Werror (glados and glados-vm, with the Makefile)
+        run: sh ci/docker.sh 'make'
+      - name: hlint and ormolu
+        run: sh ci/docker.sh 'make lint'
+      - name: Unit and property tests
+        run: sh ci/docker.sh 'make unit'
+      - name: Integration tests, part 1 against the recorded outputs of Chez Scheme included
+        run: sh ci/docker.sh 'make integration'
+      - name: Line and branch coverage of the language code, at least 80 %, recorded for the site with the counts of the suites
+        run: sh ci/docker.sh 'make coverage'
+      - name: Tests of the CI scripts
+        run: sh ci/docker.sh 'python3 -m unittest discover -s tests/ci'
+      - name: The subject's rules (dependencies, sources, Makefile, status 84), recorded for the site
+        run: sh ci/docker.sh 'make check'
+      - name: The release build of this commit
+        run: |
+          mkdir -p release
+          tar -czf release/glados-linux-x86_64.tar.gz glados glados-vm README.md
+          sha256sum release/glados-linux-x86_64.tar.gz > release/glados-linux-x86_64.tar.gz.sha256
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rules
+          path: |
+            rules.json
+            tests.json
+          retention-days: 7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-build
+          path: release
+          retention-days: 30
 
-    - name: Cache Stack
-      uses: actions/cache@v3
-      with:
-        path: |
-          ~/.stack
-          .stack-work
-        key: ${{ runner.os }}-stack-${{ hashFiles('stack.yaml', 'package.yaml') }}
-        restore-keys: |
-          ${{ runner.os }}-stack-
+  chez:
+    name: Chez Scheme's outputs, recorded again
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4.3.0
+        with:
+          persist-credentials: false
+      - name: Run every program of part 1's comparison suite with Chez Scheme 10, in the pinned image
+        run: sh ci/record_chez.sh
+      - name: The committed recording is what Chez prints
+        run: git diff --exit-code tests/golden/chez
 
-    - name: Install GHC and Stack
-      run: |
-        sudo apt update
-        sudo apt install -y g++ gcc libc6-dev libffi-dev libgmp-dev make xz-utils zlib1g-dev gnupg ghc
-        curl -sSL https://get.haskellstack.org/ | sh -s - -f
+  docs:
+    name: API reference (Haddock), for the site
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4.3.0
+        with:
+          persist-credentials: false
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: build/stack-root
+          key: stack-${{ hashFiles('stack.yaml', 'stack.yaml.lock', 'glados.cabal', 'ci/env/Dockerfile') }}
+          restore-keys: stack-
+      - name: Haddock, then the pages checked against the site's policy (ci/api_reference.py)
+        run: sh ci/docker.sh 'make docs'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: api
+          path: build/api
+          retention-days: 7
 
-    - name: Setup Stack and Project Structure
-      run: |
-        stack setup --install-ghc
-        stack build --only-dependencies
+  web:
+    name: Web demo
+    needs: [haskell, docs] # the site shows the check recorded by this very run, and serves its reference
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4.3.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Compile glados to WebAssembly with GHC's wasm backend (ghc-wasm-meta pinned, every download checked)
+        run: make wasm
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: rules
+          path: web/src/generated
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: api
+          path: web/public/api
+      - name: Install
+        run: npm ci
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Unit tests, and the WebAssembly build against the native one
+        run: npm test
+      - name: Build, with the list of third-party software taken from the bundle
+        run: npm run build
+        env:
+          VITE_COMMIT: ${{ github.sha }} # the page compares it with the commit of the recording
+      - name: Browser tests (desktop, Pixel 7, iPhone 15)
+        run: npx playwright install --with-deps chromium webkit && npm run test:e2e
+      - name: Software bill of materials of what the site ships (CycloneDX 1.6)
+        run: node scripts/sbom.ts dist/third-party.json ../sbom.cdx.json
+      # Before anything is published: what actions/attest requires to take it as CycloneDX
+      # (bomFormat, specVersion, serialNumber), then the schema, with the official validator.
+      - name: Validate the SBOM
+        working-directory: .
+        run: |
+          jq -e '.bomFormat and .specVersion and .serialNumber' sbom.cdx.json > /dev/null
+          docker run --rm -v "$PWD:/data" cyclonedx/cyclonedx-cli@sha256:252c2e26f468c25fea1e63ecde1bc3198ad6e9dbb57f5ed3236bddcb2281b3a7 \
+            validate --input-file /data/sbom.cdx.json --input-format json --input-version v1_6 --fail-on-errors # 0.33.1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: site
+          path: |
+            web/dist
+            sbom.cdx.json
+          retention-days: 7
 
-    - name: Build Project
-      run: |
-        stack build
+  lint:
+    name: Workflows and secrets
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4.3.0
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # gitleaks reads the whole history
+      - name: actionlint
+        run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 -color # 1.7.12
+      - name: zizmor
+        run: docker run --rm -v "$PWD:/repo" -w /repo ghcr.io/zizmorcore/zizmor@sha256:ecd3ffe6158de1322e05a044ed43749bee12b1dccb7e1a7859bc6ac4b2a1c516 --offline .github/workflows # 1.33.1
+      - name: gitleaks, over every commit
+        run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f git /repo --redact --no-banner # v8.30.1
 
-    - name: Run Tests
-      run: |
-        stack test
-
-    - name: Clean Up
-      if: always()
-      run: |
-        stack clean
+  release:
+    name: Publish the signed site image
+    needs: [haskell, chez, web, lint]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: production
+    permissions:
+      contents: read
+      packages: write
+      id-token: write # keyless signing: the certificate names this repository, workflow and branch
+      attestations: write # provenance and SBOM, verifiable with gh attestation verify
+    env:
+      IMAGE: ghcr.io/arthurepitech/glados-web
+      TRIVY: aquasec/trivy@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb # 0.76.2
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4.3.0
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: site
+          path: .
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          cosign-release: v3.1.6
+      - name: Build the site image
+        run: |
+          docker buildx build --platform linux/amd64 --provenance=false --sbom=false -f web/site.Dockerfile \
+            --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            --tag "$IMAGE:sha-$GITHUB_SHA" --load web
+      - name: Scan it with Trivy before it is pushed
+        run: |
+          docker save "$IMAGE:sha-$GITHUB_SHA" -o image.tar
+          docker run --rm -v "$PWD:/scan" "$TRIVY" image --input /scan/image.tar \
+            --scanners vuln,secret --severity HIGH,CRITICAL --exit-code 1 --no-progress
+      - name: Log in to the registry, with the token GitHub gives this job
+        run: echo "$GITHUB_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - name: Push it under this commit's tag only
+        id: push
+        run: |
+          docker push --quiet "$IMAGE:sha-$GITHUB_SHA"
+          digest=$(docker buildx imagetools inspect "$IMAGE:sha-$GITHUB_SHA" --format '{{json .Manifest}}' | jq -r .digest)
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+      - name: Sign it (Sigstore keyless)
+        run: cosign sign --yes "$IMAGE@$DIGEST"
+        env:
+          DIGEST: ${{ steps.push.outputs.digest }}
+      - name: Build provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.push.outputs.digest }}
+          push-to-registry: true
+      - name: Software bill of materials
+        uses: actions/attest-sbom@c604332985a26aa8cf1bdc465b92731239ec6b9e # v4.1.0
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.push.outputs.digest }}
+          sbom-path: sbom.cdx.json
+          push-to-registry: true
+      - name: Point main at it (the server deploys main)
+        env:
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: |
+          docker tag "$IMAGE:sha-$GITHUB_SHA" "$IMAGE:main"
+          docker push --quiet "$IMAGE:main"
+          moved=$(docker buildx imagetools inspect "$IMAGE:main" --format '{{json .Manifest}}' | jq -r .digest)
+          [ "$moved" = "$DIGEST" ] || { echo "main points to $moved, not $DIGEST" >&2; exit 1; }

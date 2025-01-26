@@ -1,0 +1,6 @@
+(define (f) '(1 2))
+(eq? (f) (f))
+(define (g) (lambda (x) x))
+(eq? (g) (g))
+(define (h y) (lambda () y))
+(eq? (h 1) (h 1))

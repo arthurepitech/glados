@@ -1,0 +1,9 @@
+-- The WebAssembly build: the package at the root of the repository, its library and glados,
+-- with GHC's wasm backend. It needs only the packages that ship with GHC, so no package index.
+packages: ../..
+tests: False
+benchmarks: False
+active-repositories: :none
+
+package glados
+  optimization: 2

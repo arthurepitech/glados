@@ -1,0 +1,5 @@
+((lambda args args) 1 2 3)
+((lambda (a . rest) rest) 1 2 3)
+((lambda args args))
+(define (f . xs) xs)
+(f)

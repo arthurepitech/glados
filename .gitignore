@@ -1,59 +1,23 @@
-# Documentation PDFs
-B-FUN-500_GLaDOS.pdf
-B-FUN-500_GLaDOS_bootstrap.pdf
-B-FUN-500_GLaDOS_bootstrap2.pdf
-
-deploy_key.pub
-deploy_key
-*history
-*cabal
-
-# Haskell build artifacts
+# Build outputs
+/glados
+/glados-vm
 .stack-work/
-dist/
 dist-newstyle/
+/build/
 *.hi
 *.o
-*.hcr
-*.prof
-*.aux
-*.hp
-*.eventlog
-cabal.project.local
-.ghc.environment.*
+*.tix
+.hpc/
+*.gbc
+__pycache__/
 
-# Binary files
-glados
-glados.exe
+# Recordings CI writes for the site
+/rules.json
+/tests.json
 
-# IDE and editor files
+# Editors and systems
 .vscode/
 .idea/
 *.swp
 *~
-
-# System files
 .DS_Store
-Thumbs.db
-
-# Test artifacts
-.hpc/
-*.tix
-
-# Cabal & Stack specific
-cabal.sandbox.config
-.cabal-sandbox/
-stack.yaml.lock
-
-# Docker
-Dockerfile
-docker-compose.yml
-
-# Docker images
-*.tar
-*.tar.gz
-*.tar.xz
-*.tar.bz2
-.stylish-haskell.yaml
-Glados.cabal
-.stylish-haskell.yaml

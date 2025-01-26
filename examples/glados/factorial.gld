@@ -1,0 +1,17 @@
+# Factorial three ways: recursion, a loop, and a tail-recursive helper.
+def fact(n):
+    if n <= 1:
+        return 1
+    return n * fact(n - 1)
+
+def fact_loop(n):
+    result = 1
+    for i in range(2, n + 1):
+        result *= i
+    return result
+
+def fact_tail(n, acc):
+    return acc if n <= 1 else fact_tail(n - 1, acc * n)
+
+print(fact(10), fact_loop(10), fact_tail(10, 1))
+print(fact(25))

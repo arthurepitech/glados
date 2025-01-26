@@ -1,0 +1,5 @@
+(if #f #f)
+(define x)
+(list (if #f #f))
+(display (if #f #f))
+(newline)

@@ -1,0 +1,14 @@
+# Strings: indexes, slices, loops over characters, conversions.
+def reverse(s):
+    out = ""
+    for c in s:
+        out = c + out
+    return out
+
+def is_palindrome(s):
+    return s == reverse(s)
+
+word = "racecar"
+print(reverse("GLaDOS"), is_palindrome(word), is_palindrome("portal"))
+print(word[0], word[-1], word[1:4], str(3.5) + "!", int("42") + 1, float("2.5") * 2)
+print("ab" * 3, "cake" < "pie", len(""))

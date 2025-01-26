@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>GLaDOS: a LISP and a language compiled to bytecode, in Haskell, in your browser</title>
+    <meta name="description" content="GLaDOS, the Epitech project in Haskell: a LISP that behaves like Chez Scheme, and a language with user-defined operators compiled to bytecode for a virtual machine. The real interpreter, compiler and VM run in the page as WebAssembly." />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#0a0c10" />
+    <meta property="og:title" content="GLaDOS, in your browser" />
+    <meta property="og:description" content="A LISP and a compiled language written in Haskell, running in WebAssembly." />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <a class="skip-link" href="#lisp">Skip to the playground</a>
+    <header class="topbar">
+      <div class="topbar__inner">
+        <a class="brand" href="#top">
+          <img class="brand__mark" src="./favicon.svg" alt="" width="28" height="28" />
+          <span class="brand__name">GLaDOS</span>
+        </a>
+        <nav class="topbar__nav" aria-label="Sections">
+          <a href="#rules">Rules</a>
+          <a href="#lisp">LISP</a>
+          <a href="#language">Language</a>
+          <a href="#reference">Reference</a>
+          <a href="#architecture">How it works</a>
+          <a href="#quality">Tests</a>
+        </nav>
+        <ul class="topbar__links" aria-label="Elsewhere">
+          <li><a class="subject-link" href="https://github.com/Studio-17/Epitech-Subjects/blob/main/Semester-5/B-FUN-500/GlaDOS/GlaDOS/B-FUN-500_GLaDOS.pdf" target="_blank" rel="noopener noreferrer" aria-label="The Epitech subject: PDF in Studio-17/Epitech-Subjects on GitHub"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h6"/></svg><span class="subject-link__label">Subject</span></a></li>
+          <li><a class="icon-link" href="https://github.com/arthurepitech/glados" target="_blank" rel="noopener noreferrer" aria-label="Source code on GitHub (opens in a new tab)" title="Source code on GitHub"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12" /></svg></a></li>
+          <li><a class="icon-link" href="https://www.linkedin.com/in/arthur-dossantos-tech/" target="_blank" rel="noopener noreferrer" aria-label="Arthur Dos Santos on LinkedIn (opens in a new tab)" title="Arthur Dos Santos on LinkedIn"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path fill="currentColor" d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 0 1-2.063-2.065 2.064 2.064 0 1 1 2.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z" /></svg></a></li>
+        </ul>
+      </div>
+    </header>
+
+    <div class="page">
+      <main id="top">
+        <section class="hero" aria-labelledby="hero-title">
+          <div class="hero__text">
+            <p class="eyebrow">A LISP and a language of its own, written in Haskell, running in your browser</p>
+            <h1 id="hero-title">GLaDOS</h1>
+            <p class="lede">
+              Generic Language and Data Operand Syntax. Part 1 is a LISP that behaves like
+              Chez Scheme. Part 2 is a language with Python's look and operators you define
+              yourself, compiled to bytecode and run by a stack-based virtual machine. The
+              Haskell of the binaries, compiled to WebAssembly, runs this page.
+            </p>
+            <div class="hero__actions">
+              <a class="button button--primary" href="#language">Try the language</a>
+              <a class="button" href="#rules">The subject's rules</a>
+            </div>
+            <p class="hero__privacy">Your programs run in this browser. Nothing is sent anywhere.</p>
+          </div>
+          <section class="project-card" aria-label="About the project">
+            <dl>
+              <div>
+                <dt>School</dt>
+                <dd><span class="tag tag--accent">Epitech</span><span class="tag">Tek3</span></dd>
+              </div>
+              <div>
+                <dt>Timeline</dt>
+                <dd><span class="tag">2024 and 2025</span></dd>
+              </div>
+              <div>
+                <dt>Team</dt>
+                <dd><span class="tag">Team of 4</span></dd>
+              </div>
+              <div>
+                <dt>Stack</dt>
+                <dd><span class="tag">Haskell</span><span class="tag">GHC 9.10</span><span class="tag">Stack</span><span class="tag">WebAssembly</span><span class="tag">TypeScript</span></dd>
+              </div>
+              <div>
+                <dt>Skills</dt>
+                <dd><span class="tag">Parsing by hand</span><span class="tag">Compilers</span><span class="tag">Virtual machines</span><span class="tag">Property testing</span></dd>
+              </div>
+            </dl>
+          </section>
+        </section>
+
+        <ul class="metrics" aria-label="Key figures" id="metrics">
+          <li><strong data-metric="golden">87</strong><span>LISP programs run by Chez Scheme in CI, compared with GLaDOS</span></li>
+          <li><strong data-metric="parsing">0</strong><span>parsing libraries in the dependencies: every parser is written by hand</span></li>
+          <li><strong>500</strong><span>generated programs per test run, compiled and interpreted: the same output</span></li>
+          <li><strong data-metric="wasm">…</strong><span>of WebAssembly: the real interpreter, compiler and virtual machine</span></li>
+        </ul>
+
+        <section class="section" id="rules" aria-labelledby="rules-title">
+          <header class="section-head">
+            <p class="section-head__index">01</p>
+            <h2 id="rules-title">The subject's rules</h2>
+            <p>
+              The school's subject says what GLaDOS must do and what it may not use. Here are its
+              rules, and the proof, recorded by CI on every push.
+            </p>
+          </header>
+          <div class="rules">
+            <article class="rules__card">
+              <h3>What the subject imposes</h3>
+              <dl class="rules__list">
+                <div>
+                  <dt>Binary</dt>
+                  <dd class="rules__tags"><span class="tag">glados</span><span class="tag">./glados &lt; foo.scm</span></dd>
+                </div>
+                <div>
+                  <dt>Language</dt>
+                  <dd class="rules__tags"><span class="tag">Haskell</span><span class="tag">build tool free (Stack here)</span></dd>
+                </div>
+                <div>
+                  <dt>Makefile</dt>
+                  <dd class="rules__tags"><span class="tag">re</span><span class="tag">clean</span><span class="tag">fclean</span></dd>
+                </div>
+                <div>
+                  <dt>Errors</dt>
+                  <dd>A message on the error output, then exit status 84 (0 without error). Part 1 stops at the first error.</dd>
+                </div>
+                <div>
+                  <dt>Part 0</dt>
+                  <dd>Unit and integration test suites, with the coverage shown; CI that tests every push, and CD that produces a release build.</dd>
+                </div>
+                <div>
+                  <dt>Part 1</dt>
+                  <dd>A LISP that behaves like Chez Scheme: integers, booleans, symbols, procedures; <code>define</code>, <code>lambda</code>, <code>if</code>; <code>eq? &lt; + - * div mod</code>. Kept available in the final build: <code>glados --lisp</code>.</dd>
+                </div>
+                <div>
+                  <dt>Part 2</dt>
+                  <dd>A language of the team's own, not line oriented, with its grammar in BNF, syntactic sugar, infix operators with priorities, operators the program defines, and compilation: bytecode in a file, run by a virtual machine.</dd>
+                </div>
+                <div>
+                  <dt>Bonuses</dt>
+                  <dd>Files apart go in <code>bonus/</code>. The bonus tracks GLaDOS follows (floats, strings, lists, loops, input and output, tail calls) are part of the language itself, so there is no such directory.</dd>
+                </div>
+              </dl>
+            </article>
+            <article class="rules__card">
+              <h3>Forbidden</h3>
+              <blockquote class="rules__quote">
+                <p>NO PARSING LIBRARY (neither as an external module, nor included in the base distribution), you have to make your parsing yourself from scratch.</p>
+              </blockquote>
+              <p>So no parsec, megaparsec, attoparsec, regex package or parser generator, and not base's <code>ReadP</code> either, nor <code>read</code>, which parses with it. GLaDOS reads S-expressions, its own language, numbers, escapes and bytecode files with code written for it.</p>
+              <p class="rules__card-note">The library and the binaries use only packages that ship with GHC: base, containers, bytestring, array, transformers and filepath.</p>
+            </article>
+            <article class="rules__card rules__card--wide">
+              <h3>Checked on every push</h3>
+              <p class="rules__intro">
+                CI resolves the dependencies of the library and the binaries on the pinned Stackage
+                snapshot, scans every source file, runs each Makefile rule, and makes every kind of
+                error happen, in an image pinned by digest.
+              </p>
+              <div id="subject-check"><p class="check__pending">Reading the recording of the check…</p></div>
+            </article>
+            <article class="rules__card rules__card--wide">
+              <h3>Where part 1 differs from Chez Scheme, on purpose</h3>
+              <ul class="rules__differences">
+                <li>Errors follow the subject: <code>*** ERROR : variable foo is not bound.</code> on the error output, then status 84, at the first one. Chez's REPL prints <code>Exception: variable foo is not bound</code> and reads on. The comparisons run Chez through a driver that stops the same way and words Chez's own message in the subject's format.</li>
+                <li>Numbers are integers, of any size, like the subject's (GLaDOS has no limit at 64 bits, as Chez has none): <code>1.5</code> or <code>1/2</code> is an error, not a number.</li>
+                <li>Only the subject's forms and a few more exist: <code>quote</code>, <code>if</code>, <code>define</code>, <code>lambda</code>, <code>let</code>, <code>cond</code>, <code>and</code>, <code>or</code>, <code>begin</code>. <code>set!</code>, quasiquote and the other forms of Chez are refused by name.</li>
+                <li>A call's operands are evaluated from left to right; Scheme leaves the order open and Chez picks it call by call.</li>
+                <li><code>eq?</code> compares every integer by value; Chez compares integers beyond 2<sup>60</sup> as objects.</li>
+              </ul>
+              <div class="rules__source">
+                <a class="button" href="https://github.com/Studio-17/Epitech-Subjects/blob/main/Semester-5/B-FUN-500/GlaDOS/GlaDOS/B-FUN-500_GLaDOS.pdf" target="_blank" rel="noopener noreferrer">Read the subject</a>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section class="section" id="lisp" aria-labelledby="lisp-title">
+          <header class="section-head">
+            <p class="section-head__index">02</p>
+            <h2 id="lisp-title">Part 1: the LISP, next to Chez Scheme</h2>
+            <p>
+              Pick a program of the comparison suite or write your own. GLaDOS runs it here, as
+              <code>./glados --lisp &lt; program.scm</code>; Chez Scheme 10 ran the same program in CI,
+              and its output is shown beside.
+            </p>
+          </header>
+          <div id="lisp-app" class="play" aria-busy="true"><p class="loading">Loading GLaDOS…</p></div>
+        </section>
+
+        <section class="section" id="language" aria-labelledby="language-title">
+          <header class="section-head">
+            <p class="section-head__index">03</p>
+            <h2 id="language-title">Part 2: the GLaDOS language</h2>
+            <p>
+              Write a program and run it: the page compiles it to bytecode and runs it on the
+              virtual machine, as <code>./glados program.gld</code> does. Then follow it through the
+              lexer, the parser, the compiler and the machine, one instruction at a time.
+            </p>
+          </header>
+          <div id="language-app" class="play" aria-busy="true"><p class="loading">Loading GLaDOS…</p></div>
+        </section>
+
+        <section class="section" id="reference" aria-labelledby="reference-title">
+          <header class="section-head">
+            <p class="section-head__index">04</p>
+            <h2 id="reference-title">The language reference</h2>
+            <p>
+              The grammar in EBNF and every rule of the language: the same document as
+              <code>docs/language.md</code> in the repository. The Haskell code is documented in the
+              <a href="./api/index.html">API reference</a>, generated by Haddock from the sources this page is built from.
+            </p>
+          </header>
+          <div class="reference-layout">
+            <nav class="toc" aria-label="Sections of the language reference">
+              <button class="toc__toggle" type="button" aria-expanded="false" aria-controls="toc-list">Sections</button>
+              <p class="toc__title" aria-hidden="true">On this page</p>
+              <ol class="toc__list" id="toc-list">
+                <!-- language reference contents -->
+              </ol>
+            </nav>
+            <article class="reference" id="reference-text">
+              <!-- language reference -->
+            </article>
+          </div>
+        </section>
+
+        <section class="section" id="architecture" aria-labelledby="arch-title">
+          <header class="section-head">
+            <p class="section-head__index">05</p>
+            <h2 id="arch-title">How it works</h2>
+            <p>One Haskell library builds glados, glados-vm and the WebAssembly of this page.</p>
+          </header>
+          <ol class="arch">
+            <li class="arch__col">
+              <h3 class="arch__label">Part 1</h3>
+              <div class="arch__box arch__box--accent"><strong>reader</strong><span>S-expressions read by hand, one at a time, with Chez's errors: a later syntax error comes after the earlier results.</span></div>
+              <div class="arch__box"><strong>expander</strong><span>Checks a whole form before it runs, finds the calls whose procedure is known and the closures without free variables, as Chez's compiler does.</span></div>
+              <div class="arch__box"><strong>CEK machine</strong><span>Control, environment, continuation on the heap: tail calls in constant space, a million of them, and recursion 100,000 deep.</span></div>
+            </li>
+            <li class="arch__col">
+              <h3 class="arch__label">Part 2</h3>
+              <div class="arch__box arch__box--accent"><strong>lexer and layout</strong><span>Indentation to INDENT and DEDENT, lines continued after an operator or inside brackets.</span></div>
+              <div class="arch__box"><strong>parser</strong><span>Recursive descent, precedence climbing over the built-in fixities and those the program declares.</span></div>
+              <div class="arch__box"><strong>compiler</strong><span>Names resolved to slots, captures or globals; labels to addresses; returned calls to tail calls.</span></div>
+              <div class="arch__box"><strong>virtual machine</strong><span>A stack machine with frames, closures and a verified bytecode file format.</span></div>
+            </li>
+            <li class="arch__col">
+              <h3 class="arch__label">Checked against</h3>
+              <div class="arch__box"><strong>Chez Scheme 10</strong><span>Runs every program of part 1's comparison suite in a pinned image.</span></div>
+              <div class="arch__box"><strong>a reference interpreter</strong><span>Walks the syntax tree of part 2 with the same primitives: generated programs must print the same through both.</span></div>
+            </li>
+            <li class="arch__col">
+              <h3 class="arch__label">On this page</h3>
+              <div class="arch__box"><strong>GHC's wasm backend</strong><span>Compiles the same sources and cabal file to a WASI program, with GHC 9.10 as the native build.</span></div>
+              <div class="arch__box"><strong>browser_wasi_shim</strong><span>Gives it its arguments, its standard input, a file and its outputs, in a worker that a program running too long cannot freeze.</span></div>
+            </li>
+          </ol>
+        </section>
+
+        <section class="section" id="quality" aria-labelledby="quality-title">
+          <header class="section-head">
+            <p class="section-head__index">06</p>
+            <h2 id="quality-title">Tested in the terminal and here</h2>
+            <p>The continuous integration runs every suite on each push. The figures are those of the run that built this page.</p>
+          </header>
+          <ul class="quality">
+            <li class="quality__item"><strong data-metric="unit">…</strong><h3>Unit tests</h3><p>hspec and QuickCheck, module by module: readers and printers read back what they write, evaluator laws, Python's semantics, Chez's errors, bytecode files read back and damaged.</p></li>
+            <li class="quality__item"><strong>500</strong><h3>Generated programs</h3><p>Each run compiles and interprets 500 random programs of part 2: the virtual machine and the reference interpreter must print the same, and fail the same way.</p></li>
+            <li class="quality__item"><strong data-metric="integration">…</strong><h3>Integration tests</h3><p>The real binaries: every example from a file, from the standard input, interpreted and through glados-vm; part 1 against Chez Scheme; the command lines.</p></li>
+            <li class="quality__item"><strong data-metric="lines">…</strong><h3>Coverage</h3><p>Of the lines of the language code, and <span data-metric="branches">…</span> of its branches, measured with hpc over both suites, the binaries included; CI fails under 80 %.</p></li>
+          </ul>
+        </section>
+      </main>
+
+      <footer class="site-footer">
+        <p>Epitech project (third year, 2024 and 2025), built by a team of four. Site by Arthur Dos Santos.</p>
+        <nav aria-label="Elsewhere">
+          <a href="https://github.com/arthurepitech">GitHub</a>
+          <a href="https://www.linkedin.com/in/arthur-dossantos-tech/">LinkedIn</a>
+          <a href="./api/index.html">API reference</a>
+          <a href="./third-party.html">Third-party software</a>
+        </nav>
+      </footer>
+    </div>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>

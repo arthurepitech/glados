@@ -1,0 +1,21 @@
+# Quicksort over lists, with list comprehension written as loops.
+infixr 5 ++
+
+def (++)(a, b):
+    return a + b
+
+def quicksort(xs):
+    if len(xs) <= 1:
+        return xs
+    pivot = xs[0]
+    smaller = []
+    larger = []
+    for x in xs[1:]:
+        if x < pivot:
+            smaller += [x]
+        else:
+            larger += [x]
+    return quicksort(smaller) ++ [pivot] ++ quicksort(larger)
+
+print(quicksort([33, 4, 15, 8, 42, 16, 23, 1]))
+print(quicksort(["portal", "cake", "turret", "aperture"]))
