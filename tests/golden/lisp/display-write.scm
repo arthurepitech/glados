@@ -1,0 +1,7 @@
+(display "hi")
+(write "hi")
+(newline)
+(display '(1 "a" b))
+(newline)
+(write '(1 "a" b))
+(newline)

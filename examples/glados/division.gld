@@ -1,0 +1,13 @@
+# An error stops the program: a message on the error output, then exit status 84.
+def average(xs):
+    return sum(xs) / len(xs)
+
+def sum(xs):
+    total = 0
+    for x in xs:
+        total += x
+    return total
+
+print(average([1, 2, 3, 4]))
+print(average([]))
+print("never printed")

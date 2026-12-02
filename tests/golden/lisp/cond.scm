@@ -1,0 +1,7 @@
+(define (sign n) (cond ((< n 0) 'negative) ((eq? n 0) 'zero) (else 'positive)))
+(sign -3)
+(sign 0)
+(sign 9)
+(cond (#f 1))
+(cond ((car '(5)) => (lambda (x) (* x 2))))
+(cond (7))

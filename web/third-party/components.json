@@ -1,0 +1,87 @@
+[
+  {
+    "name": "GHC runtime system and libraries",
+    "part": "The Haskell runtime and the libraries compiled into glados.wasm by GHC 9.10.3: rts, base, ghc-internal, ghc-prim, ghc-bignum, containers, bytestring, filepath",
+    "version": "9.10.3",
+    "licence": "BSD-3-Clause",
+    "url": "https://www.haskell.org/ghc/",
+    "text": "ghc.txt",
+    "shippedWith": "src/wasm/",
+    "purl": "pkg:generic/ghc@9.10.3"
+  },
+  {
+    "name": "GMP",
+    "part": "The library of GHC's big integers, compiled into glados.wasm. Its source: https://gmplib.org/download/gmp/gmp-6.3.0.tar.xz (SHA-256 a3c2b80201b89e68616f4ad30bc66aee4927c3ce50e33929ca819d5c43538898)",
+    "version": "6.3.0",
+    "licence": "LGPL-3.0-or-later",
+    "url": "https://gmplib.org",
+    "text": "gmp.txt",
+    "shippedWith": "src/wasm/",
+    "purl": "pkg:generic/gmp@6.3.0"
+  },
+  {
+    "name": "wasi-libc",
+    "part": "The C library compiled into glados.wasm by the WASI SDK 29, with parts of musl (MIT) and dlmalloc (CC0)",
+    "version": "WASI SDK 29",
+    "licence": "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT",
+    "url": "https://github.com/WebAssembly/wasi-libc",
+    "text": "wasi-libc.txt",
+    "shippedWith": "src/wasm/",
+    "purl": "pkg:github/WebAssembly/wasi-libc@ac020b86fd44bafe60aa4fa12f407d16e3731329"
+  },
+  {
+    "name": "compiler-rt builtins",
+    "part": "LLVM's low-level arithmetic routines, compiled into glados.wasm by the WASI SDK 29",
+    "version": "WASI SDK 29",
+    "licence": "Apache-2.0 WITH LLVM-exception",
+    "url": "https://github.com/llvm/llvm-project",
+    "text": null,
+    "note": "The LLVM exception lifts the notice requirements for code compiled into a program.",
+    "shippedWith": "src/wasm/",
+    "purl": "pkg:github/llvm/llvm-project@222fc11f2b8f25f6a0f4976272ef1bb7bf49521d"
+  },
+  {
+    "name": "Haddock",
+    "part": "The script, stylesheets and image of the API reference (api/), as Haddock 2.31.1 of GHC 9.10.3 writes them: haddock-bundle.min.js, linuwial.css, quick-jump.css, synopsis.png, and the source view's style.css and highlight.js",
+    "version": "2.31.1",
+    "licence": "BSD-2-Clause",
+    "url": "https://gitlab.haskell.org/ghc/haddock",
+    "text": "haddock.txt",
+    "shippedWith": "public/api/",
+    "pinnedIn": {
+      "file": "public/api/index.html",
+      "pattern": "Haddock</a> version ([0-9.]+)"
+    },
+    "purl": "pkg:generic/haddock@2.31.1"
+  },
+  {
+    "name": "Preact",
+    "part": "Bundled by Haddock into haddock-bundle.min.js: the quick jump of the API reference",
+    "version": "8.3.1",
+    "licence": "MIT",
+    "url": "https://github.com/preactjs/preact",
+    "text": "preact.txt",
+    "shippedWith": "public/api/haddock-bundle.min.js",
+    "purl": "pkg:npm/preact@8.3.1"
+  },
+  {
+    "name": "Fuse.js",
+    "part": "Bundled by Haddock into haddock-bundle.min.js: the fuzzy search of the quick jump",
+    "version": "3.3.0",
+    "licence": "Apache-2.0",
+    "url": "https://github.com/krisk/Fuse",
+    "text": "fuse.txt",
+    "shippedWith": "public/api/haddock-bundle.min.js",
+    "purl": "pkg:npm/fuse.js@3.3.0"
+  },
+  {
+    "name": "browser-pack",
+    "part": "Bundled by Haddock into haddock-bundle.min.js: the module loader browserify wraps the script in",
+    "version": "6.1.0",
+    "licence": "MIT",
+    "url": "https://github.com/browserify/browser-pack",
+    "text": "browser-pack.txt",
+    "shippedWith": "public/api/haddock-bundle.min.js",
+    "purl": "pkg:npm/browser-pack@6.1.0"
+  }
+]

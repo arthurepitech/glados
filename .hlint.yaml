@@ -1,17 +1,10 @@
-- ignore: {name: "Use camelCase"}
-- ignore: {name: "Redundant do"}
-- ignore: {name: "Eta reduce"}
-
-- warn: {name: Use explicit module export list}
-
-- group: {name: dollar, enabled: true}
-- group: {name: generalise, enabled: true}
-
-- extensions:
-  - default: true
-  - name: [TemplateHaskell, QuasiQuotes, MultiParamTypeClasses, FlexibleContexts, FlexibleInstances, DeriveGeneric]
-    within: []
-
-- ignore: {name: "Avoid restricted extensions", within: ["Language.Python.Types", "Language.Python.VM.Types"]}
-
-- ignore: {name: "Avoid restricted extensions", within: ["Language.Lisp.Evaluator", "Language.Lisp.Primitives"]} 
+# The subject forbids every parsing library, base's included: every parser of GLaDOS is
+# written by hand. These restrictions refuse the modules and functions that parse for you, and
+# the partial functions of the Prelude, everywhere in the code checked.
+- modules:
+    - {name: [Text.ParserCombinators.ReadP, Text.ParserCombinators.ReadPrec, Text.Read, Text.Read.Lex], within: []}
+    - {name: [Text.Parsec, Text.Megaparsec, Data.Attoparsec.Text, Data.Attoparsec.ByteString, Text.Regex.TDFA, Text.Regex.Posix], within: []}
+- functions:
+    - {name: [read, reads, readMaybe, readEither, readsPrec, readPrec, readParen, lex, readLn, readIO], within: []}
+    - {name: [readDec, readHex, readOct, readBin, readInt, readSigned, readFloat, lexDigits, readLitChar, lexLitChar], within: []}
+    - {name: [head, tail, init, last, fromJust, "!!", undefined, foldr1, foldl1, maximum, minimum], within: []}

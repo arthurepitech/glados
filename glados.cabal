@@ -1,0 +1,130 @@
+cabal-version:      3.0
+name:               glados
+version:            1.0.0
+synopsis:           A LISP that behaves like Chez Scheme, and a language compiled to bytecode for a virtual machine
+description:
+  GLaDOS (Generic Language and Data Operand Syntax), the Epitech B-FUN-500 project. Part 1 is a
+  LISP interpreter that behaves like Chez Scheme. Part 2 is a language with Python's look and
+  user-defined infix operators, compiled to bytecode and run by a stack-based virtual machine.
+  Every parser is written by hand: no parsing library, not even base's ReadP.
+
+category:           Compilers/Interpreters
+author:             Arthur Dos Santos
+maintainer:         arthur.dos-santos@epitech.eu
+homepage:           https://github.com/arthurepitech/glados
+bug-reports:        https://github.com/arthurepitech/glados/issues
+build-type:         Simple
+tested-with:        GHC ==9.10.3
+extra-doc-files:    README.md
+
+source-repository head
+  type:     git
+  location: https://github.com/arthurepitech/glados.git
+
+common language
+  default-language:   GHC2021
+  default-extensions: LambdaCase
+  ghc-options:
+    -Wall -Wcompat -Widentities -Wincomplete-record-updates
+    -Wincomplete-uni-patterns -Wmissing-export-lists
+    -Wmissing-home-modules -Wpartial-fields -Wredundant-constraints
+    -Wunused-packages -Werror
+
+library
+  import:          language
+  hs-source-dirs:  src
+  exposed-modules:
+    Glados.Bytecode.Compiler
+    Glados.Bytecode.Encoding
+    Glados.Bytecode.Instruction
+    Glados.Bytecode.Listing
+    Glados.Cli
+    Glados.Common.Json
+    Glados.Common.Output
+    Glados.Explain
+    Glados.Lang.Check
+    Glados.Lang.Describe
+    Glados.Lang.Fixity
+    Glados.Lang.Interpreter
+    Glados.Lang.Lexer
+    Glados.Lang.Parser
+    Glados.Lang.Position
+    Glados.Lang.Pretty
+    Glados.Lang.Syntax
+    Glados.Lang.Token
+    Glados.Lang.Value
+    Glados.Lisp.Builtins
+    Glados.Lisp.Core
+    Glados.Lisp.Datum
+    Glados.Lisp.Error
+    Glados.Lisp.Eval
+    Glados.Lisp.Expand
+    Glados.Lisp.Printer
+    Glados.Lisp.Reader
+    Glados.Lisp.Run
+    Glados.Vm.Machine
+
+  build-depends:
+    , array         ^>=0.5.8
+    , base          ^>=4.20
+    , bytestring    ^>=0.12
+    , containers    ^>=0.7
+    , filepath      ^>=1.5
+    , transformers  ^>=0.6
+
+executable glados
+  import:         language
+  hs-source-dirs: app/glados
+  main-is:        Main.hs
+  build-depends:
+    , base
+    , glados
+
+executable glados-vm
+  import:         language
+  hs-source-dirs: app/glados-vm
+  main-is:        Main.hs
+  build-depends:
+    , base
+    , glados
+
+test-suite unit
+  import:             language
+  type:               exitcode-stdio-1.0
+  hs-source-dirs:     tests/unit
+  main-is:            Spec.hs
+  other-modules:
+    Glados.Bytecode.EncodingSpec
+    Glados.CliSpec
+    Glados.ExplainSpec
+    Glados.Lang.AgreementSpec
+    Glados.Lang.DescribeSpec
+    Glados.Lang.LexerSpec
+    Glados.Lang.ParserSpec
+    Glados.Lang.ValueSpec
+    Glados.Lisp.ReaderSpec
+    Glados.Lisp.RunSpec
+    Glados.Test.Generators
+    Glados.Vm.MachineSpec
+
+  build-tool-depends: hspec-discover:hspec-discover ^>=2.11
+  build-depends:
+    , base
+    , bytestring
+    , containers
+    , glados
+    , hspec       ^>=2.11
+    , QuickCheck  ^>=2.15
+
+test-suite integration
+  import:         language
+  type:           exitcode-stdio-1.0
+  hs-source-dirs: tests/integration
+  main-is:        Main.hs
+  build-depends:
+    , base
+    , directory  ^>=1.3
+    , filepath   ^>=1.5
+    , hspec      ^>=2.11
+    , process    ^>=1.6
+    , temporary  ^>=1.3

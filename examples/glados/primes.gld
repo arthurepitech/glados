@@ -1,0 +1,16 @@
+# The sieve of Eratosthenes, with a while loop.
+def primes_below(n):
+    is_prime = [True] * n
+    found = []
+    candidate = 2
+    while candidate < n:
+        if is_prime[candidate]:
+            found += [candidate]
+            multiple = candidate * candidate
+            while multiple < n:
+                is_prime[multiple] = False
+                multiple += candidate
+        candidate += 1
+    return found
+
+print(primes_below(60))

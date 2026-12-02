@@ -1,0 +1,11 @@
+; Lists with cons cells, and functions written over them.
+(define (map f l)
+  (if (null? l)
+      '()
+      (cons (f (car l)) (map f (cdr l)))))
+(define (filter keep l)
+  (cond ((null? l) '())
+        ((keep (car l)) (cons (car l) (filter keep (cdr l))))
+        (else (filter keep (cdr l)))))
+(map (lambda (x) (* x x)) '(1 2 3 4 5))
+(filter (lambda (x) (eq? (mod x 2) 0)) '(1 2 3 4 5 6))

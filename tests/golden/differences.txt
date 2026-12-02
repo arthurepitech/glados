@@ -1,0 +1,9 @@
+# The programs of tests/golden/lisp where GLaDOS differs from Chez Scheme on purpose: the
+# program's name, a tab, and why. GLaDOS's own output for them is in tests/golden/glados/;
+# the integration tests check that it differs from Chez's and stays what it is.
+difference-decimal	Part 1's numbers are integers, as the subject asks (GLaDOS's have no size limit, like Chez's); Chez also reads decimals, fractions and other numbers.
+difference-quasiquote	GLaDOS reads quote, written ', but not quasiquote, which the subject does not ask for.
+difference-set	GLaDOS binds with define, as the subject asks, and has no set! to change a binding.
+difference-eq-bignum	GLaDOS's eq? compares every integer by value, as the subject describes it; Chez compares integers beyond its 61-bit fixnums as objects.
+difference-evaluation-order	Scheme leaves the order of evaluation of a call's operands unspecified, and Chez's compiler picks it call by call; GLaDOS evaluates them from left to right.
+difference-builtin-missing	GLaDOS has the subject's builtins and a few more; Chez has hundreds, abs among them.
