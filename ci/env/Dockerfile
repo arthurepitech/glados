@@ -1,7 +1,7 @@
 # Where CI builds, tests and checks GLaDOS: GHC 9.10.3, the compiler of the Stackage snapshot
 # in stack.yaml, with Stack and cabal-install, pinned by digest. hlint and ormolu are the
 # upstream release binaries, checked against their SHA-256. See ci/docker.sh.
-FROM haskell:9.10.3-slim-bookworm@sha256:ce03edeb96b0975fdebf21217cfe250beb75199b49e3be6677810eb5a8cb3cea
+FROM haskell:9.14.1-slim-bookworm@sha256:c81e5b148480cd1b72da75b948d49e513787b6f5f768de981a9ef81f82f55e17
 
 ARG HLINT_VERSION=3.10
 ARG HLINT_SHA256=ccabc8802a58154699a3583b8dddc5ea2e6d65753a62c45c0e80088ebb16b42b
