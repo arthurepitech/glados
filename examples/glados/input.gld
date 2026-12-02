@@ -1,0 +1,5 @@
+# input() reads a line of the standard input.
+name = input("What is your name? ")
+age = int(input())
+print("Hello,", name + "!")
+print("In ten years you will be", age + 10)

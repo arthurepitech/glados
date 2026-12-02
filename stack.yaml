@@ -1,13 +1,6 @@
-resolver: lts-21.25
+# Stackage LTS 24.69: GHC 9.10.3 and a fixed set of package versions. The library and the
+# binaries depend only on packages that ship with GHC; the snapshot fixes those of the tests.
+snapshot: lts-24.69
 
 packages:
-- .
-
-extra-deps:
-- ghc-lib-parser-9.8.3.20241103
-- ghc-lib-parser-ex-9.8.0.2
-- stylish-haskell-0.14.6.0
-
-allow-newer: true
-allow-newer-deps:
-  - stylish-haskell
+  - .

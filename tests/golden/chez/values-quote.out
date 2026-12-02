@@ -1,0 +1,6 @@
+(quote a)
+(quote a b)
+(1 . 2)
+(1 2 3)
+(a b . c)
+quote

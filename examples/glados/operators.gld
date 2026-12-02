@@ -1,0 +1,20 @@
+# Operators the program defines, with their own priorities.
+infixl 1 |>
+infixr 5 ++
+infixl 6 <+>
+
+def (|>)(value, function):
+    return function(value)
+
+def (++)(left, right):
+    return left + right
+
+def (<+>)(u, v):
+    return [u[0] + v[0], u[1] + v[1]]
+
+double = lambda x: x * 2
+print(3 |> double |> str)
+print([1, 2] ++ [3] ++ [4, 5])
+print([1, 2] <+> [10, 20] <+> [100, 200])
+# Same tree: an operator is a function named by its symbols.
+print((<+>)([1, 1], [2, 2]), (+)(40, 2))

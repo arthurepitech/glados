@@ -1,0 +1,28 @@
+# Lists are values: indexes, slices, concatenation, and functions written over them.
+def map(f, xs):
+    out = []
+    for x in xs:
+        out += [f(x)]
+    return out
+
+def filter(keep, xs):
+    out = []
+    for x in xs:
+        if keep(x):
+            out += [x]
+    return out
+
+def fold(f, acc, xs):
+    if len(xs) == 0:
+        return acc
+    return fold(f, f(acc, xs[0]), xs[1:])
+
+numbers = range(1, 11)
+squares = map(lambda n: n * n, numbers)
+evens = filter(lambda n: n % 2 == 0, squares)
+print(squares)
+print(evens, fold(lambda a, b: a + b, 0, evens))
+print(numbers[-3:], numbers[:2], max(numbers), min(5, 3, 9))
+copy = squares
+copy[0] = -1
+print(squares[0], copy[0])

@@ -1,0 +1,21 @@
+#!/bin/sh
+# curl for ghc-wasm-meta's setup.sh: downloads with the real curl, then checks the file against
+# the SRI hash (sha256 or sha512, base64) that $AUTOGEN gives for its URL. A URL absent from
+# $AUTOGEN, or a file that does not match, fails the build.
+set -eu
+url=""
+output=""
+previous=""
+for argument in "$@"; do
+    case "$previous" in -o) output=$argument ;; esac
+    case "$argument" in https://*) url=$argument ;; esac
+    previous=$argument
+done
+/usr/bin/curl "$@"
+[ -n "$url" ] && [ -n "$output" ] || { echo "verified-curl: no URL or no output file" >&2; exit 1; }
+hash=$(jq -r --arg url "$url" '[.[] | select(.url == $url) | .hash] | first // empty' "$AUTOGEN")
+[ -n "$hash" ] || { echo "verified-curl: $url is not pinned in autogen.json" >&2; exit 1; }
+algorithm=${hash%%-*}
+expected=${hash#*-}
+actual=$(openssl dgst "-$algorithm" -binary "$output" | base64 -w 0)
+[ "$actual" = "$expected" ] || { echo "verified-curl: $url does not match its hash" >&2; exit 1; }

@@ -1,0 +1,26 @@
+{
+  "name": "glados-web",
+  "private": true,
+  "type": "module",
+  "description": "GLaDOS, its LISP and its language, compiled to WebAssembly and run in the page",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --port 4173 --strictPort",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "third-party": "THIRD_PARTY_WRITE=1 vite build"
+  },
+  "devDependencies": {
+    "@bjorn3/browser_wasi_shim": "0.4.2",
+    "@fontsource-variable/inter": "5.3.0",
+    "@fontsource/jetbrains-mono": "5.3.0",
+    "@playwright/test": "1.65.1",
+    "@types/node": "24.19.4",
+    "marked": "18.2.1",
+    "typescript": "7.0.2",
+    "vite": "8.4.0",
+    "vitest": "5.1.2"
+  }
+}

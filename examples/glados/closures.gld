@@ -1,0 +1,16 @@
+# Functions are values: they capture the variables around them when they are created.
+def make_adder(k):
+    return lambda x: x + k
+
+def compose(f, g):
+    return lambda x: f(g(x))
+
+add3 = make_adder(3)
+times2 = lambda x: x * 2
+print(add3(4), compose(add3, times2)(10), compose(times2, add3)(10))
+
+def counter_from(start):
+    def step(n):
+        return [start + n, step]
+    return step
+print(counter_from(40)(2)[0])

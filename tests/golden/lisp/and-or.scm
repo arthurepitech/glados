@@ -1,0 +1,6 @@
+(and)
+(and 1 2)
+(and #f (car 1))
+(or)
+(or #f 3)
+(or 1 (car 1))

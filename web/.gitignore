@@ -1,0 +1,8 @@
+node_modules
+dist
+src/wasm
+src/generated
+test-results
+playwright-report
+wasm/dist-newstyle
+public/api

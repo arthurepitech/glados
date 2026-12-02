@@ -1,0 +1,4 @@
+# The first program: print takes any number of values.
+print("Hello from GLaDOS!")
+name = "the Enrichment Center"
+print("Welcome to", name, "-", len(name), "characters")
