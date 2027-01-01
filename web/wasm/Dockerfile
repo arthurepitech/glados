@@ -3,7 +3,7 @@
 # setup.sh downloads goes through verified-curl, which checks it against the hash autogen.json
 # records for that commit, and refuses anything else. The build needs no package index (only
 # the packages that ship with GHC), so setup.sh's last step, cabal update, is left out.
-FROM debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
+FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979
 
 ARG GHC_WASM_META=06c106b3e9c0fbed4376931773a4aee80c3f5698
 ARG GHC_WASM_META_SHA256=b8229c97c21ab3bf968ad1f6cfc1e130bfd270e5739ebe3a5ace80919b7643a5
